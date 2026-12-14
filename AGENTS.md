@@ -45,7 +45,9 @@ what isn't obvious.
   pauses it and it resumes; a permanent focus loss (a phone playing over Bluetooth) stops it.
   Stream errors retry with backoff until it's switched off. Station URLs are in `Radio.kt`
   (`STATIONS`, all HTTPS); radio-browser.info has current ones if a station moves. The sleep timer
-  in `Music` also stops the radio.
+  in `Music` also stops the radio. `RadioPanel` is a dial for the 4" screen: one big station card
+  (`HorizontalPager`, wraps round), arrows and swipe; while playing it switches 600 ms after the
+  dial rests, so swiping past stations doesn't start them. A list button shows all ten.
 - `faces/WeatherFace.kt` ("Počasie"): weather scene drawn on a Canvas from `LocalWeather` (provided
   in `SmartClockApp`). Particles are pure functions of one time float (no per-frame objects);
   ~30 fps for rain/snow, ~15 fps otherwise, ~12 fps in a dark room. Sets `showsWeather` so the app

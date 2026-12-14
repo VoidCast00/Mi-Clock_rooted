@@ -16,7 +16,8 @@ The interface is in Slovak.
 - Night mode: in a dark room the whole screen is tinted dim red (light sensor).
 - **Nočné svetlo:** in a dark room, tap the clock and the screen becomes a warm lamp (three
   brightness levels; tap again or it goes off after 15 minutes).
-- **Rádio** (Hudba → Rádio): ten Slovak stations (Rádio Slovensko, Regina, Devín, FM, Expres,
+- **Rádio** (Hudba → Rádio): a dial with one big station at a time (swipe or arrows) and a list;
+  ten Slovak stations (Rádio Slovensko, Regina, Devín, FM, Expres,
   Europa 2, Fun rádio, Melody, Vlna, Rock Radio) with the song title when the station sends it,
   and the sleep timer. Alarms pause it; music from a phone switches it off.
 - **Hudba → Z telefónu:** the clock is a Bluetooth speaker called "Hodiny". Pair a phone once (Hudba →
