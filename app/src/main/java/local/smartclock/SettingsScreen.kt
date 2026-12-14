@@ -63,6 +63,10 @@ data class AppSettings(
     val place: Place = Place.DEFAULT,
     /** After an alarm is switched off: greeting and the day's weather. */
     val morningScreen: Boolean = true,
+    /** A tap on the clock in a dark room turns on the night light. */
+    val nightLight: Boolean = true,
+    /** Night light brightness, 0..2. */
+    val nightLightLevel: Int = 1,
 ) {
     fun save(prefs: SharedPreferences) = prefs.edit {
         putBoolean("use24h", use24Hour)
@@ -72,6 +76,8 @@ data class AppSettings(
         putInt("sunrise_min", sunriseMinutes)
         putBoolean("show_weather", showWeather)
         putBoolean("morning_screen", morningScreen)
+        putBoolean("night_light", nightLight)
+        putInt("night_light_level", nightLightLevel)
         putString("place_name", place.name)
         putString("place_region", place.region)
         putString("place_lat", place.latitude.toString())
@@ -98,6 +104,8 @@ data class AppSettings(
                 )
             } ?: Place.DEFAULT,
             morningScreen = prefs.getBoolean("morning_screen", true),
+            nightLight = prefs.getBoolean("night_light", true),
+            nightLightLevel = prefs.getInt("night_light_level", 1),
         )
     }
 }
@@ -171,6 +179,15 @@ fun SettingsScreen(
                         Switch(
                             checked = settings.morningScreen,
                             onCheckedChange = { onChange(settings.copy(morningScreen = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                        )
+                    }
+                }
+                item {
+                    SettingRow("light_mode", "Nočné svetlo", "V tme ťuknite na hodiny a rozsvietia sa teplým svetlom") {
+                        Switch(
+                            checked = settings.nightLight,
+                            onCheckedChange = { onChange(settings.copy(nightLight = it)) },
                             colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
                         )
                     }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,8 +50,12 @@ import local.smartclock.ui.Symbol
 
 private val SLEEP_CHOICES = listOf(15, 30, 45, 60)
 
+private enum class Source { Radio, Phone }
+
 @Composable
-fun MusicScreen(now: NowPlaying, sleepAt: Long?, onClose: () -> Unit) {
+fun MusicScreen(now: NowPlaying, radio: local.smartclock.radio.RadioState, sleepAt: Long?, onClose: () -> Unit) {
+    // Opens on whatever is playing; with nothing playing, on the radio.
+    var source by remember { mutableStateOf(if (!radio.on && now.hasTrack) Source.Phone else Source.Radio) }
     // Ticks the progress bar and the sleep countdown.
     var tick by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(Unit) {
@@ -61,7 +66,7 @@ fun MusicScreen(now: NowPlaying, sleepAt: Long?, onClose: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize().background(Palette.panel)) {
-        now.art?.let {
+        if (source == Source.Phone) now.art?.let {
             // The cover, blurred and dark, as the backdrop.
             Image(
                 it.asImageBitmap(), null,
@@ -70,9 +75,33 @@ fun MusicScreen(now: NowPlaying, sleepAt: Long?, onClose: () -> Unit) {
             )
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            ScreenHeader("Hudba", onClose)
-            if (now.hasTrack) Player(now, sleepAt, tick) else HowTo(now.connected)
+            ScreenHeader("Hudba", onClose) {
+                SourceTab("radio", "Rádio", source == Source.Radio) { source = Source.Radio }
+                Spacer(Modifier.width(8.dp))
+                SourceTab("smartphone", "Z telefónu", source == Source.Phone) { source = Source.Phone }
+            }
+            when {
+                source == Source.Radio -> local.smartclock.radio.RadioPanel(radio, sleepAt, tick)
+                now.hasTrack -> Player(now, sleepAt, tick)
+                else -> HowTo(now.connected)
+            }
         }
+    }
+}
+
+@Composable
+private fun SourceTab(icon: String, text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (selected) Palette.accent else Palette.card)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Symbol(icon, 18.dp, if (selected) Color.Black else Palette.muted)
+        Spacer(Modifier.width(6.dp))
+        Text(text, fontSize = 15.sp, color = if (selected) Color.Black else Palette.text)
     }
 }
 
@@ -138,7 +167,7 @@ private fun Progress(positionMs: Long, durationMs: Long) {
 
 /** One chip: tap to cycle through off → 15 → 30 → 45 → 60 min → off. */
 @Composable
-private fun SleepTimer(sleepAt: Long?, tick: Long) {
+internal fun SleepTimer(sleepAt: Long?, tick: Long) {
     val left = sleepAt?.let { ((it - tick) / 60_000L + 1).coerceAtLeast(1) }
     val on = left != null
     Row(
@@ -155,7 +184,7 @@ private fun SleepTimer(sleepAt: Long?, tick: Long) {
         Symbol("bedtime", 20.dp, if (on) Palette.accent else Palette.muted)
         Spacer(Modifier.width(8.dp))
         Text(
-            if (left == null) "Vypnúť hudbu o…" else "Vypne sa o $left min",
+            if (left == null) "Vypnúť o…" else "Vypne sa o $left min",
             fontSize = 15.sp, color = if (on) Palette.accent else Palette.text,
         )
     }

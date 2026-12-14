@@ -30,7 +30,7 @@ import local.smartclock.alarms.Ringer
 import local.smartclock.weather.WeatherRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class Screen { Clock, Menu, Faces, Alarms, Settings, Apps, Music, Morning }
+enum class Screen { Clock, Menu, Faces, Alarms, Settings, Apps, Music, Morning, NightLight }
 
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Clock)
@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         Alarms.init(this)
         AlarmSettings.init(this)
         local.smartclock.music.Music.start(this)
+        local.smartclock.radio.Radio.init(this)
         watchAlarms()
 
         setContent {
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
             val currentWeather by weather.weather.collectAsStateWithLifecycle()
             val music by local.smartclock.music.Music.state.collectAsStateWithLifecycle()
             val sleepAt by local.smartclock.music.Music.sleepAt.collectAsStateWithLifecycle()
+            val radio by local.smartclock.radio.Radio.state.collectAsStateWithLifecycle()
             SmartClockApp(
                 screen = screen,
                 light = light,
@@ -103,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 alarmSettings = alarmSettings,
                 ringing = ringing,
                 music = music,
+                radio = radio,
                 sleepAt = sleepAt,
                 onNavigate = { screen = it },
             )

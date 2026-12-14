@@ -86,7 +86,7 @@ object Music {
     fun pairingIntent(): Intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
         .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
 
-    /** Pauses the music after [minutes], or cancels the timer when null. */
+    /** Pauses the phone's music and switches the radio off after [minutes], or cancels the timer when null. */
     fun setSleepTimer(minutes: Int?) {
         main.removeCallbacks(sleep)
         _sleepAt.value = minutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
@@ -96,6 +96,7 @@ object Music {
     private val sleep = Runnable {
         _sleepAt.value = null
         controller?.transportControls?.pause()
+        local.smartclock.radio.Radio.stop()
     }
 
     /** Phones should list the clock as "Hodiny", not the ROM's "Phh-Treble vanilla". */

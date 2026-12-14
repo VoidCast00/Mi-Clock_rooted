@@ -41,6 +41,18 @@ what isn't obvious.
     app pauses the phone the moment it starts playing.
   - Spotify Connect (librespot) was tried and dropped: since late 2025 Spotify refuses audio keys
     to librespot for most accounts ("audio key error 0 1").
+- `radio/`: internet radio (Media3 ExoPlayer, `handleAudioFocus`): an alarm's transient focus
+  pauses it and it resumes; a permanent focus loss (a phone playing over Bluetooth) stops it.
+  Stream errors retry with backoff until it's switched off. Station URLs are in `Radio.kt`
+  (`STATIONS`, all HTTPS); radio-browser.info has current ones if a station moves. The sleep timer
+  in `Music` also stops the radio.
+- `faces/WeatherFace.kt` ("Počasie"): weather scene drawn on a Canvas from `LocalWeather` (provided
+  in `SmartClockApp`). Particles are pure functions of one time float (no per-frame objects);
+  ~30 fps for rain/snow, ~15 fps otherwise, ~12 fps in a dark room. Sets `showsWeather` so the app
+  hides its weather bar. To preview scenes, temporarily feed `sceneFor` another WMO code.
+- `NightLight.kt`: tap the clock in a dark room (`light.night`, setting `nightLight`). Sets the
+  window's `screenBrightness` only while it's shown (0.06 / 0.3 / 0.8), back to
+  `BRIGHTNESS_OVERRIDE_NONE` when it closes; off after 15 min. The night filter is skipped for it.
 - `photos/` + `faces/PhotoFace.kt`: the Fotky face shows every image in MediaStore (newest
   first, a new one each minute). Photos come from a phone over Bluetooth (Share → Bluetooth →
   Hodiny). `IncomingFiles` is a notification listener (enabled by the install script): any

@@ -63,17 +63,18 @@ fun SmartClockApp(
     alarmSettings: List<AlarmSetting>,
     ringing: List<Alarm>,
     music: local.smartclock.music.NowPlaying,
+    radio: local.smartclock.radio.RadioState,
     sleepAt: Long?,
     onNavigate: (Screen) -> Unit,
 ) {
-    local.smartclock.ui.ClockTheme {
+    local.smartclock.ui.ClockTheme { androidx.compose.runtime.CompositionLocalProvider(local.smartclock.faces.LocalWeather provides weather) {
         val face = ClockFaces.byId(faceId)
         // Picker previews include second-ticking faces, so tick every second while it's open.
         val now = rememberNow(everySecond = face.tick == Tick.Second || screen == Screen.Faces)
         val is24Hour = settings.use24Hour
         val state = FaceState(now, is24Hour, light.night, animated)
         val sunrise = rememberSunriseProgress(pendingAlarms, settings.sunriseMinutes)
-        val nightAmount by animateFloatAsState(if (light.night && settings.nightTint && sunrise == null && screen != Screen.Morning) 1f else 0f, state.motion(tween(1500)), label = "night")
+        val nightAmount by animateFloatAsState(if (light.night && settings.nightTint && sunrise == null && screen != Screen.Morning && screen != Screen.NightLight) 1f else 0f, state.motion(tween(1500)), label = "night")
 
         BoxWithConstraints(
             Modifier
@@ -86,8 +87,12 @@ fun SmartClockApp(
                 Modifier.fillMaxSize()
                     // Behind the menu the clock goes soft, so the tiles stand out.
                     .then(if (screen == Screen.Menu) Modifier.blur(14.dp) else Modifier)
-                    .pointerInput(screen) {
-                        if (screen == Screen.Clock) detectTapGestures(onLongPress = { onNavigate(Screen.Menu) })
+                    .pointerInput(screen, light.night, settings.nightLight) {
+                        if (screen == Screen.Clock) detectTapGestures(
+                            // In a dark room a tap turns on the night light.
+                            onTap = { if (light.night && settings.nightLight) onNavigate(Screen.NightLight) },
+                            onLongPress = { onNavigate(Screen.Menu) },
+                        )
                     }
             ) {
                 Crossfade(targetState = face, animationSpec = state.motion(tween(600)), label = "face") { it.content(state) }
@@ -97,11 +102,13 @@ fun SmartClockApp(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     AlarmChips(pendingAlarms, is24Hour)
-                    if (music.hasTrack && screen == Screen.Clock) {
+                    if (radio.on && screen == Screen.Clock) {
+                        local.smartclock.radio.RadioPill(radio, onClick = { onNavigate(Screen.Music) })
+                    } else if (music.hasTrack && screen == Screen.Clock) {
                         local.smartclock.music.NowPlayingPill(music, onClick = { onNavigate(Screen.Music) })
                     }
                 }
-                if (settings.showWeather && weather != null) {
+                if (settings.showWeather && weather != null && !face.showsWeather) {
                     local.smartclock.weather.WeatherBar(weather, now, Modifier.align(face.weatherAlignment).padding(horizontal = 12.dp, vertical = 10.dp))
                 }
             }
@@ -120,6 +127,7 @@ fun SmartClockApp(
                     weather = weather,
                     faceName = face.name,
                     music = music,
+                    radio = radio,
                     is24Hour = is24Hour,
                     animated = animated,
                     onNavigate = onNavigate,
@@ -154,7 +162,15 @@ fun SmartClockApp(
                     animated = animated,
                     onClose = { onNavigate(Screen.Clock) },
                 )
-                Screen.Music -> local.smartclock.music.MusicScreen(music, sleepAt, onClose = { onNavigate(Screen.Clock) })
+                Screen.Music -> local.smartclock.music.MusicScreen(music, radio, sleepAt, onClose = { onNavigate(Screen.Clock) })
+                Screen.NightLight -> NightLight(
+                    now = now,
+                    is24Hour = is24Hour,
+                    level = settings.nightLightLevel,
+                    animated = animated,
+                    onLevel = { onSettingsChange(settings.copy(nightLightLevel = it)) },
+                    onClose = { onNavigate(Screen.Clock) },
+                )
             }
             val incoming by local.smartclock.photos.IncomingFiles.pending.collectAsState()
             incoming?.let { local.smartclock.photos.IncomingFilePrompt(it) }
@@ -168,5 +184,5 @@ fun SmartClockApp(
                 snoozeMinutes = settings.snoozeMinutes,
             )
         }
-    }
+    } }
 }

@@ -54,6 +54,8 @@ class ClockFace(
     val tick: Tick = Tick.Minute,
     /** Where the weather bar goes on this face: somewhere the face leaves empty. */
     val weatherAlignment: androidx.compose.ui.Alignment = androidx.compose.ui.Alignment.BottomCenter,
+    /** The face draws the weather itself (from [LocalWeather]), so the app hides its weather bar. */
+    val showsWeather: Boolean = false,
     /** Draws the face. Fill the available space (e.g. `Modifier.fillMaxSize()`). */
     val content: @Composable (state: FaceState) -> Unit,
 )

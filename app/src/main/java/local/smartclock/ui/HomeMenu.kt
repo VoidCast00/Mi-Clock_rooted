@@ -54,6 +54,7 @@ fun HomeMenu(
     weather: Weather?,
     faceName: String,
     music: local.smartclock.music.NowPlaying,
+    radio: local.smartclock.radio.RadioState,
     is24Hour: Boolean,
     animated: Boolean,
     onNavigate: (Screen) -> Unit,
@@ -92,7 +93,11 @@ fun HomeMenu(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile("alarm", Palette.accent, "Budíky", alarmText) { onNavigate(Screen.Alarms) }
                 Tile("palette", Palette.blue, "Ciferníky", faceName) { onNavigate(Screen.Faces) }
-                Tile("music_note", Palette.green, "Hudba", if (music.hasTrack) music.title.orEmpty() else "Z telefónu") { onNavigate(Screen.Music) }
+                Tile("music_note", Palette.green, "Hudba", when {
+                    radio.on -> radio.station?.name.orEmpty()
+                    music.hasTrack -> music.title.orEmpty()
+                    else -> "Rádio a telefón"
+                }) { onNavigate(Screen.Music) }
                 Tile("settings", Palette.teal, "Nastavenia", "Zvuk a počasie") { onNavigate(Screen.Settings) }
             }
         }

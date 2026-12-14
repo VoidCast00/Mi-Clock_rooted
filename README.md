@@ -10,9 +10,16 @@ The interface is in Slovak.
   timers, all set by touch.
 - **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation), a new
   one every minute.
+- **Počasie** face: the sky outside, animated: sun, the real phase of the moon and stars, drifting
+  clouds, rain, snow, fog or a thunderstorm (Open-Meteo, free, no key).
 - **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
 - Night mode: in a dark room the whole screen is tinted dim red (light sensor).
-- **Hudba:** the clock is a Bluetooth speaker called "Hodiny". Pair a phone once (Hudba →
+- **Nočné svetlo:** in a dark room, tap the clock and the screen becomes a warm lamp (three
+  brightness levels; tap again or it goes off after 15 minutes).
+- **Rádio** (Hudba → Rádio): ten Slovak stations (Rádio Slovensko, Regina, Devín, FM, Expres,
+  Europa 2, Fun rádio, Melody, Vlna, Rock Radio) with the song title when the station sends it,
+  and the sleep timer. Alarms pause it; music from a phone switches it off.
+- **Hudba → Z telefónu:** the clock is a Bluetooth speaker called "Hodiny". Pair a phone once (Hudba →
   Spárovať telefón) and play anything: Spotify, YouTube, podcasts. The clock shows the cover,
   play/pause/skip and a sleep timer. Alarms pause the music and it resumes afterwards.
 - **Nastavenia:** 12/24 h, alarm volume, snooze length, night mode, Wi-Fi.

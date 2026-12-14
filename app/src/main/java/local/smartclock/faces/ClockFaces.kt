@@ -8,6 +8,7 @@ object ClockFaces {
         FlipFace,
         AnalogFace,
         SkyFace,
+        WeatherFace,
         PhotoFace,
     )
 

@@ -28,8 +28,8 @@ android {
         applicationId = "local.smartclock"
         minSdk = 33
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.5"
         // Where Nastavenia → Aktualizácie looks for new versions (GitHub Releases, see release.sh).
         buildConfigField("String", "UPDATE_REPO", "\"VoidCast00/Mi-Clock_rooted\"")
     }
@@ -68,4 +68,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.media:media:1.7.0") // reads the Bluetooth speaker's media session
+    implementation("androidx.media3:media3-exoplayer:1.5.1") // internet radio
 }
