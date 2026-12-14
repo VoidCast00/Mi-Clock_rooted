@@ -137,17 +137,18 @@ object Updater {
         error("Too many redirects")
     }
 
-    /** Null if the APK is a newer version of this app with the same signature, else why not. */
+    /**
+     * Null if the APK is a newer version of this app, else why not. The signature is checked by
+     * Android itself when installing (an APK signed with another key fails with
+     * STATUS_FAILURE_CONFLICT, see [onResult]); reading it from the archive here was unreliable
+     * (no signing info on Android 13 for an APK that was fine).
+     */
     private fun verify(context: Context, file: File): String? {
         val pm = context.packageManager
-        val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
-        val apk = pm.getPackageArchiveInfo(file.path, flags) ?: return "Stiahnutý súbor je poškodený."
-        val installed = pm.getPackageInfo(context.packageName, flags)
+        val apk = pm.getPackageArchiveInfo(file.path, PackageManager.PackageInfoFlags.of(0)) ?: return "Stiahnutý súbor je poškodený."
+        val installed = pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
         if (apk.packageName != context.packageName) return "Stiahnutý súbor nie je aplikácia hodín."
         if (apk.longVersionCode <= installed.longVersionCode) return "Stiahnutá verzia nie je novšia."
-        val apkSigners = apk.signingInfo?.apkContentsSigners?.toSet().orEmpty()
-        val ourSigners = installed.signingInfo?.apkContentsSigners?.toSet().orEmpty()
-        if (apkSigners.isEmpty() || apkSigners != ourSigners) return "Aktualizácia je podpísaná iným kľúčom. Nainštalujte ju cez USB."
         return null
     }
 
@@ -184,7 +185,13 @@ object Updater {
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Log.w(TAG, "Install failed: $status $message")
-                _state.value = State.Failed("Inštalácia zlyhala ($status).")
+                _state.value = State.Failed(
+                    if (status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) {
+                        "Aktualizácia je podpísaná iným kľúčom. Nainštalujte ju cez USB."
+                    } else {
+                        "Inštalácia zlyhala ($status)."
+                    },
+                )
             }
         }
     }

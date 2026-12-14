@@ -88,8 +88,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## Updates (GitHub Releases)
 - Nastavenia → Aktualizácie → Skontrolovať asks the GitHub API for the latest release of
   `UPDATE_REPO` (`app/build.gradle.kts`). The release tag is `v<versionName>`, with the APK
-  attached. `update/Updater.kt` downloads it, checks package name, versionCode and signer, and
-  installs it with PackageInstaller. `INSTALL_PACKAGES` (privileged, listed in the Magisk module's
+  attached. `update/Updater.kt` downloads it, checks package name and versionCode, and
+  installs it with PackageInstaller; Android itself rejects another signer (STATUS_FAILURE_CONFLICT).
+  1.4 and 1.5 read the signer from the archive themselves, which always failed on this ROM, so
+  they can't update themselves: put 1.6+ on over USB. `INSTALL_PACKAGES` (privileged, listed in the Magisk module's
   privapp xml) makes that silent. Nothing is checked automatically.
 - **Signing:** release builds are signed with the key in `~/.config/bedside-clock/` (outside the
   repo; back it up). Android only installs an update signed with the same key as the installed
