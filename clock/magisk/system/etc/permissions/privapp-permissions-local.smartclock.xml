@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Privileged permissions the clock app may hold. Every privileged permission the app requests must
+     be listed here, or Android (with privapp permissions enforced) refuses to boot. -->
+<permissions>
+    <privapp-permissions package="local.smartclock">
+        <!-- Installs its own updates from GitHub without a confirmation dialog. -->
+        <permission name="android.permission.INSTALL_PACKAGES" />
+        <!-- Accepts photos sent over Bluetooth from a paired phone without a tap. -->
+        <permission name="android.permission.ACCESS_BLUETOOTH_SHARE" />
+    </privapp-permissions>
+</permissions>

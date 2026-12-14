@@ -1,0 +1,99 @@
+# Bedside clock
+
+An open, de-Googled home-screen clock for always-on Android displays, built for the
+Xiaomi Mi Smart Clock (800×480 landscape) running LineageOS. It replaces the launcher, so the
+device boots straight into a full-screen clock. It works on its own: no account, no cloud, no PC.
+The interface is in Slovak.
+
+- Clock faces with animations, switchable from a picker (long-press the clock → **Ciferníky**).
+- **Budíky:** alarms (one-time or repeating on chosen days, each with an on/off switch) and
+  timers, all set by touch.
+- **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation), a new
+  one every minute.
+- **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
+- Night mode: in a dark room the whole screen is tinted dim red (light sensor).
+- **Hudba:** the clock is a Bluetooth speaker called "Hodiny". Pair a phone once (Hudba →
+  Spárovať telefón) and play anything: Spotify, YouTube, podcasts. The clock shows the cover,
+  play/pause/skip and a sleep timer. Alarms pause the music and it resumes afterwards.
+- **Nastavenia:** 12/24 h, alarm volume, snooze length, night mode, Wi-Fi.
+- Nastavenia → **Aplikácie** / **Systém Android** to get out of the clock.
+
+## Build and install
+
+```sh
+JAVA_HOME=/path/to/jdk21 ./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package set-home-activity local.smartclock/.MainActivity
+```
+
+Requires JDK 17–21 and the Android SDK (`local.properties` → `sdk.dir`).
+`AGENTS.md` has the device's quirks and how the code is organised (also for AI coding agents;
+`CLAUDE.md` points to it). `clock/` holds an optional Magisk module (privileged install and a
+Wi-Fi watchdog).
+
+## Adding a clock face
+
+A face is a name plus a Compose function that draws the whole screen. Adding one takes two steps.
+
+**1. Create `app/src/main/java/local/smartclock/faces/MyFace.kt`:**
+
+```kotlin
+package local.smartclock.faces
+
+val MyFace = ClockFace(id = "my-face", name = "My face") { state ->
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = state.time,                               // "21:15"
+            style = displayStyle(Outfit, 140.sp, FontWeight.Light),
+        )
+    }
+}
+```
+
+**2. Register it** in `faces/ClockFaces.kt`:
+
+```kotlin
+val all: List<ClockFace> = listOf(ClassicFace, FlipFace, AnalogFace, SkyFace, MyFace)
+```
+
+Build, install, and it appears in the picker.
+
+### What a face gets: `FaceState`
+
+| Property | Example | Notes |
+|---|---|---|
+| `now` | `ZonedDateTime` | Full date and time |
+| `hours`, `minutes`, `seconds` | `"21"`, `"05"`, `"09"` | Respects the 12/24h setting |
+| `time` | `"21:05"` | |
+| `format(pattern)` | `format("EEEE d MMMM")` → `"Saturday 7 November"` | Device language |
+| `night` | `true` in a dark room | Optional: night tint is applied for you |
+| `animated` | `false` if the user turned animations off | |
+| `motion(spec)` | `motion(tween(500))` | Use for every animation spec |
+
+### Guidelines
+
+- **Design for the full screen** (533×320dp on the Mi Smart Clock). Picker previews are scaled
+  down automatically.
+- **Night mode is automatic.** Don't add a dark variant unless you want a special look.
+- **Respect the Animations switch:** wrap animation specs in `state.motion(...)`, and pass
+  `animated = state.animated` to `RollingText`.
+- **Keep it cheap.** The CPU is slow: animate when the time changes, never in endless loops.
+- **Seconds:** faces redraw every minute. Pass `tick = Tick.Second` only if you show seconds or
+  animate every second.
+- **Never change a face's `id`** after release; it's what's saved as the user's choice.
+
+### Shared helpers (`faces/common`)
+
+- `Outfit` (ExtraLight, Light, Normal, SemiBold) and `BebasNeue` fonts
+- `FaceColors` — `primary`, `secondary`, `accent`, `card`
+- `displayStyle(...)` — text style for big numbers, trimmed so digits center properly
+- `RollingText(...)` — text whose digits roll in when they change
+
+`ClassicFace.kt` is the simplest complete example; `FlipFace.kt` and `AnalogFace.kt` show
+custom animation and Canvas drawing.
+
+## Fonts
+
+Outfit and Bebas Neue are licensed under the SIL Open Font License 1.1; see `third_party/fonts/`.
+The bundled Outfit files are static weights cut from the variable font with
+`fontTools.varLib.instancer` (Compose draws every weight of one variable resource alike).

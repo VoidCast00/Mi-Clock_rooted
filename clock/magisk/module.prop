@@ -1,0 +1,6 @@
+id=smartclock
+name=Bedside clock system app
+version=5
+versionCode=5
+author=bedside-clock
+description=Installs the bedside clock app as a privileged system app, makes the clock a Bluetooth speaker and runs a Wi-Fi watchdog for its MediaTek Wi-Fi.

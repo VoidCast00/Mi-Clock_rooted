@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overlay for Android's Bluetooth app: in speaker mode (A2DP sink), take audio focus when a phone
+     starts playing. Without it, the Bluetooth app pauses the phone right away ("plays, then stops").
+     Built and installed by ../install-magisk-module.sh into /product/overlay (static overlays there
+     are trusted without a platform signature). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="local.smartclock.overlay.bluetooth">
+    <application android:hasCode="false" />
+    <overlay
+        android:targetPackage="com.android.bluetooth"
+        android:isStatic="true"
+        android:priority="10" />
+</manifest>
