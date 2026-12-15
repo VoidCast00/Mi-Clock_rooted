@@ -88,8 +88,19 @@ fun HomeMenu(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // "Utorok 15. decembra · meniny má Ivica"
+            Text(
+                listOfNotNull(
+                    now.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. MMMM", java.util.Locale.forLanguageTag("sk")))
+                        .replaceFirstChar { it.titlecase() },
+                    local.smartclock.calendar.SlovakCalendar.dayText(now.toLocalDate()),
+                ).joinToString("  ·  "),
+                fontFamily = Outfit, fontSize = 16.sp, color = Palette.text,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Spacer(Modifier.height(8.dp))
             StatusLine(nextAlarm, now, weather, is24Hour)
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile("alarm", Palette.accent, "Budíky", alarmText) { onNavigate(Screen.Alarms) }
                 Tile("palette", Palette.blue, "Ciferníky", faceName) { onNavigate(Screen.Faces) }

@@ -71,6 +71,7 @@ fun MorningScreen(
         else -> "Dobrý večer"
     }
     val date = now.format(DateTimeFormatter.ofPattern("EEEE d. MMMM", SK)).replaceFirstChar { it.titlecase(SK) }
+    val nameDay = local.smartclock.calendar.SlovakCalendar.dayText(now.toLocalDate())?.replaceFirstChar { it.titlecase(SK) }
     val time = now.format(DateTimeFormatter.ofPattern(if (is24Hour) "H:mm" else "h:mm", SK))
 
     Box(
@@ -85,6 +86,9 @@ fun MorningScreen(
                 Column(Modifier.weight(1f)) {
                     Text(greeting, fontSize = 34.sp, fontWeight = FontWeight.Light, color = Palette.text)
                     Text(date, fontSize = 16.sp, color = Color(0xFFBFC3D6))
+                    nameDay?.let {
+                        Text(it, fontSize = 15.sp, color = Color(0xFFFFD27A), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                 }
                 Text(time, fontSize = 40.sp, fontWeight = FontWeight.Light, color = Palette.text)
             }

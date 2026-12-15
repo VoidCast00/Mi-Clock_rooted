@@ -13,6 +13,7 @@ The interface is in Slovak.
 - **Počasie** face: the sky outside, animated: sun, the real phase of the moon and stars, drifting
   clouds, rain, snow, fog or a thunderstorm (Open-Meteo, free, no key).
 - **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
+- **Meniny** and Slovak holidays (offline) on the morning screen and in the long-press menu.
 - Night mode: in a dark room the whole screen is tinted dim red (light sensor).
 - **Nočné svetlo:** in a dark room, tap the clock and the screen becomes a warm lamp (three
   brightness levels; tap again or it goes off after 15 minutes).

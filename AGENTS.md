@@ -63,6 +63,10 @@ what isn't obvious.
   transfers from a **paired** phone are confirmed at once (`confirm=1`, what "Accept" does);
   others get `IncomingFilePrompt` (big Prijať / Odmietnuť), and after one Prijať more files are
   accepted for 2 minutes. It also clears the "Prijaté súbory" notification. A photo still arriving fails to decode; the face retries every minute.
+- `calendar/SlovakCalendar.kt`: name days (official 2017 calendar, data from
+  jozefgrencik/slovak-name-days, MIT, licence in `third_party/`; generated into a Kotlin array, one
+  entry per day of a leap year) and holiday names (fixed dates plus Easter). Shown on the morning
+  screen and in the menu.
 - `ui/MorningScreen.kt`: after Vypnúť on an alarm: greeting, the day's weather (Open-Meteo
   hourly + sunrise/sunset), next alarm.
 - `AmbientLight.kt` + `NightFilter.kt`: light sensor → red night tint.
