@@ -45,6 +45,20 @@ adb shell "su -c 'rm -rf /data/adb/modules/smartclock && cp -r $STAGE /data/adb/
   && chcon -R u:object_r:system_file:s0 /data/adb/modules/smartclock/system \
   && chcon u:object_r:vendor_file:s0 /data/adb/modules/smartclock/system/vendor/firmware/WIFI_RAM_CODE_8167 \
   && rm -rf $STAGE'"
+# This ROM (LineageOS) blocks the network for apps not in uids_allowed_on_restricted_networks
+# ("restricted networking"; App info → Network access). A fresh install or a wiped app is dropped
+# from that list, so add the clock app back. Done on the PC: the list's ";" would split a device
+# shell command.
+allow_network() {
+  local uid list
+  uid=$(adb shell dumpsys package local.smartclock | grep -m1 -oE "userId=[0-9]+" | cut -d= -f2 | tr -d '\r')
+  list=$(adb shell settings get global uids_allowed_on_restricted_networks | tr -d '\r')
+  [ -n "$uid" ] || return 0
+  case ";$list;" in *";$uid;"*) return 0 ;; esac
+  [ "$list" = null ] && list=""
+  adb shell "settings put global uids_allowed_on_restricted_networks '${list:+${list%;};}$uid'"
+}
+allow_network
 # Runtime permissions survive reinstalls; the app works without them (no rename, no pairing button).
 adb shell pm grant local.smartclock android.permission.BLUETOOTH_CONNECT || true
 adb shell pm grant local.smartclock android.permission.BLUETOOTH_ADVERTISE || true

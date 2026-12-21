@@ -13,7 +13,9 @@ android {
     // Release signing key: kept outside the repo, in ~/.config/bedside-clock/signing.properties
     // (storeFile, storePassword, keyAlias, keyPassword). The clock only accepts updates signed with
     // the key it was installed with. Without the file, release builds use the debug key.
-    val signingFile = file(System.getProperty("user.home") + "/.config/bedside-clock/signing.properties")
+    // BEDSIDE_CLOCK_SIGNING points at another properties file (clock/reset-signing-key.sh tests).
+    val signingFile = file(System.getenv("BEDSIDE_CLOCK_SIGNING")
+        ?: (System.getProperty("user.home") + "/.config/bedside-clock/signing.properties"))
     signingConfigs {
         if (signingFile.exists()) create("release") {
             val p = Properties().apply { signingFile.inputStream().use(::load) }

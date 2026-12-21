@@ -121,6 +121,14 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   repo; back it up). Android only installs an update signed with the same key as the installed
   app, including its system copy in the Magisk module. Without that key, updates have to go over
   USB (uninstall first, which deletes alarms and settings).
+- **Lost or replaced key:** `clock/reset-signing-key.sh [--new-key]` (USB, root) moves the clock to
+  the key in `signing.properties` and keeps its data: it backs up `/data/data/local.smartclock` to
+  `~/.config/bedside-clock/backups/`, drops the installed updates, puts a build with the new key
+  into the Magisk module and reboots. When a system app's signature changes, Android may wipe its
+  data (it did when the app also had an update installed, it didn't from a system-only install),
+  so the script restores the backup if needed, then re-grants permissions and the network.
+  Tested 2026-12-21 both ways (to a throwaway key and back). Backups hold the lamp's controller
+  key: keep them private.
 - To release: raise `versionCode` and `versionName`, commit, push, then
   `./release.sh "one line shown on the clock"`.
 
@@ -133,6 +141,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 - A 1-minute timer is the quickest way to test ringing.
 
 ## Device quirks
+- **Network allowlist:** this ROM blocks the network for apps not in the global setting
+  `uids_allowed_on_restricted_networks` (";"-separated uids; quote it in `adb shell`, or the device
+  shell splits it at the ";"). A wiped or freshly installed clock app drops out of it (no weather,
+  no lamp, no radio); both install scripts add it back (`allow_network`).
 - **`tinyplay` ignores Android's volume and plays at FULL hardware level** (very loud). Don't use
   it. Play sounds through Android (the alarm stream) instead.
 - **Audio recording** crashes the audio driver at 44.1 kHz; 16 kHz works.
