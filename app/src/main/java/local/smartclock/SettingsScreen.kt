@@ -67,6 +67,8 @@ data class AppSettings(
     val nightLight: Boolean = true,
     /** Night light brightness, 0..2. */
     val nightLightLevel: Int = 1,
+    /** The paired desk lamp rises with the alarm's sunrise and comes on fully when it rings. */
+    val lampWithAlarm: Boolean = true,
 ) {
     fun save(prefs: SharedPreferences) = prefs.edit {
         putBoolean("use24h", use24Hour)
@@ -78,6 +80,7 @@ data class AppSettings(
         putBoolean("morning_screen", morningScreen)
         putBoolean("night_light", nightLight)
         putInt("night_light_level", nightLightLevel)
+        putBoolean("lamp_with_alarm", lampWithAlarm)
         putString("place_name", place.name)
         putString("place_region", place.region)
         putString("place_lat", place.latitude.toString())
@@ -106,6 +109,7 @@ data class AppSettings(
             morningScreen = prefs.getBoolean("morning_screen", true),
             nightLight = prefs.getBoolean("night_light", true),
             nightLightLevel = prefs.getInt("night_light_level", 1),
+            lampWithAlarm = prefs.getBoolean("lamp_with_alarm", true),
         )
     }
 }
@@ -120,6 +124,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var searching by remember { mutableStateOf(false) }
+    val lampPaired = local.smartclock.lamp.Lamp.state.collectAsState().value.configured
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0C0C0E))
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
@@ -179,6 +184,15 @@ fun SettingsScreen(
                         Switch(
                             checked = settings.morningScreen,
                             onCheckedChange = { onChange(settings.copy(morningScreen = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                        )
+                    }
+                }
+                if (lampPaired) item {
+                    SettingRow("lightbulb", "Lampa pri budíku", "Lampa sa rozsvieti s východom slnka pred budíkom") {
+                        Switch(
+                            checked = settings.lampWithAlarm,
+                            onCheckedChange = { onChange(settings.copy(lampWithAlarm = it)) },
                             colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
                         )
                     }

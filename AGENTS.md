@@ -91,6 +91,24 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   front over other apps).
 - **Install over USB.** adb over a network connection drops during big transfers.
 
+## Desk lamp (HomeKit)
+- `lamp/HapClient.kt`: minimal HAP-over-IP client (Pair-Verify with an existing pairing, encrypted
+  session, events), BouncyCastle crypto. `lamp/Lamp.kt`: one lamp, kept connected, characteristics
+  aid 1 / iid 12 On, 14 Brightness, 15 ColorTemperature (mireds; the lamp does 2700–6500 K). If the
+  saved address fails it finds the lamp again over mDNS by its HomeKit id and saves the new address.
+  The UI hides the lamp until `files/lamp_accessory.json` exists.
+- **Setup (once, from a PC with adb root):**
+  1. Reset the lamp (pin hole on the base, ~5 s until it "breathes"). It then opens a setup hotspot
+     `yeelink-light-lamp4_mibtXXXX`; the lamp is at 10.10.1.1 there. Join it and send the Wi-Fi with
+     python-miio (no Xiaomi account): handshake (an unconfigured lamp returns its token in the
+     hello), then `miIO.config_router {"ssid", "passwd", "uid": 0}`. Use the clock's network
+     (2.4 GHz), so mDNS works between them. Never print or commit the Wi-Fi password.
+  2. `clock/pair-lamp.py pair <id>` (HomeKit code from the base), `add-clock` (clock becomes an
+     admin controller; start the app once before, it makes its key), then before giving the clock
+     away `release-pc` (the PC forgets the lamp).
+- Alarm hook: `SmartClockApp` steps the lamp with the sunrise (20 steps, brightness p², 2700→4000 K);
+  `MainActivity` sets 100 % / 4000 K when a real alarm rings. Setting `lampWithAlarm`.
+
 ## Updates (GitHub Releases)
 - Nastavenia → Aktualizácie → Skontrolovať asks the GitHub API for the latest release of
   `UPDATE_REPO` (`app/build.gradle.kts`). The release tag is `v<versionName>`, with the APK

@@ -28,8 +28,8 @@ android {
         applicationId = "local.smartclock"
         minSdk = 33
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.8"
+        versionCode = 11
+        versionName = "1.9"
         // Where Nastavenia → Aktualizácie looks for new versions (GitHub Releases, see release.sh).
         buildConfigField("String", "UPDATE_REPO", "\"VoidCast00/Mi-Clock_rooted\"")
     }
@@ -69,4 +69,5 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.media:media:1.7.0") // reads the Bluetooth speaker's media session
     implementation("androidx.media3:media3-exoplayer:1.5.1") // internet radio
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1") // HomeKit crypto for the desk lamp
 }

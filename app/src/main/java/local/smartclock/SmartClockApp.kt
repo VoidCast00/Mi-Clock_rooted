@@ -64,6 +64,7 @@ fun SmartClockApp(
     ringing: List<Alarm>,
     music: local.smartclock.music.NowPlaying,
     radio: local.smartclock.radio.RadioState,
+    lamp: local.smartclock.lamp.LampState,
     sleepAt: Long?,
     onNavigate: (Screen) -> Unit,
 ) {
@@ -74,6 +75,12 @@ fun SmartClockApp(
         val is24Hour = settings.use24Hour
         val state = FaceState(now, is24Hour, light.night, animated)
         val sunrise = rememberSunriseProgress(pendingAlarms, settings.sunriseMinutes)
+        // The desk lamp follows the sunrise: from a glimmer of warm light to bright, in 20 steps.
+        val lampStep = sunrise?.let { (it * 20).toInt() }?.takeIf { settings.lampWithAlarm && lamp.configured && ringing.isEmpty() }
+        androidx.compose.runtime.LaunchedEffect(lampStep) {
+            val p = (lampStep ?: return@LaunchedEffect) / 20f
+            local.smartclock.lamp.Lamp.set((p * p * 100).toInt().coerceAtLeast(1), (2700 + p * 1300).toInt())
+        }
         val nightAmount by animateFloatAsState(if (light.night && settings.nightTint && sunrise == null && screen != Screen.Morning && screen != Screen.NightLight) 1f else 0f, state.motion(tween(1500)), label = "night")
 
         BoxWithConstraints(
@@ -128,6 +135,7 @@ fun SmartClockApp(
                     faceName = face.name,
                     music = music,
                     radio = radio,
+                    lamp = lamp,
                     is24Hour = is24Hour,
                     animated = animated,
                     onNavigate = onNavigate,
@@ -163,6 +171,7 @@ fun SmartClockApp(
                     onClose = { onNavigate(Screen.Clock) },
                 )
                 Screen.Music -> local.smartclock.music.MusicScreen(music, radio, sleepAt, onClose = { onNavigate(Screen.Clock) })
+                Screen.Lamp -> local.smartclock.lamp.LampScreen(lamp, onClose = { onNavigate(Screen.Clock) })
                 Screen.NightLight -> NightLight(
                     now = now,
                     is24Hour = is24Hour,

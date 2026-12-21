@@ -24,6 +24,10 @@ The interface is in Slovak.
 - **Hudba → Z telefónu:** the clock is a Bluetooth speaker called "Hodiny". Pair a phone once (Hudba →
   Spárovať telefón) and play anything: Spotify, YouTube, podcasts. The clock shows the cover,
   play/pause/skip and a sleep timer. Alarms pause the music and it resumes afterwards.
+- **Lampa** (optional): a Mi LED Desk Lamp 1S on the same Wi-Fi, controlled straight from the clock
+  over HomeKit (no cloud, no app): on/off, brightness, warm/neutral/cold light. It rises with the
+  sunrise before an alarm and comes on fully when the alarm rings. One-time setup: see
+  `clock/pair-lamp.py` and AGENTS.md.
 - **Nastavenia:** 12/24 h, alarm volume, snooze length, night mode, Wi-Fi.
 - Nastavenia → **Aplikácie** / **Systém Android** to get out of the clock.
 

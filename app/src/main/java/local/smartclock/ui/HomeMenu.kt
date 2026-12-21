@@ -55,6 +55,7 @@ fun HomeMenu(
     faceName: String,
     music: local.smartclock.music.NowPlaying,
     radio: local.smartclock.radio.RadioState,
+    lamp: local.smartclock.lamp.LampState,
     is24Hour: Boolean,
     animated: Boolean,
     onNavigate: (Screen) -> Unit,
@@ -101,15 +102,22 @@ fun HomeMenu(
             Spacer(Modifier.height(8.dp))
             StatusLine(nextAlarm, now, weather, is24Hour)
             Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile("alarm", Palette.accent, "Budíky", alarmText) { onNavigate(Screen.Alarms) }
-                Tile("palette", Palette.blue, "Ciferníky", faceName) { onNavigate(Screen.Faces) }
+            // A fifth tile for the desk lamp once one is paired; the tiles get narrower to fit.
+            val narrow = lamp.configured
+            Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp)) {
+                Tile("alarm", Palette.accent, "Budíky", alarmText, narrow = narrow) { onNavigate(Screen.Alarms) }
+                Tile("palette", Palette.blue, "Ciferníky", faceName, narrow = narrow) { onNavigate(Screen.Faces) }
                 Tile("music_note", Palette.green, "Hudba", when {
                     radio.on -> radio.station?.name.orEmpty()
                     music.hasTrack -> music.title.orEmpty()
                     else -> "Rádio a telefón"
-                }) { onNavigate(Screen.Music) }
-                Tile("settings", Palette.teal, "Nastavenia", "Zvuk a počasie") { onNavigate(Screen.Settings) }
+                }, narrow = narrow) { onNavigate(Screen.Music) }
+                if (lamp.configured) Tile("lightbulb", Color(0xFFFFC27A), "Lampa", when {
+                    !lamp.connected -> "Nedostupná"
+                    lamp.on -> "Svieti ${lamp.brightness} %"
+                    else -> "Vypnutá"
+                }, narrow = narrow) { onNavigate(Screen.Lamp) }
+                Tile("settings", Palette.teal, "Nastavenia", "Zvuk a počasie", narrow = narrow) { onNavigate(Screen.Settings) }
             }
         }
     }
@@ -138,20 +146,20 @@ private fun StatusLine(nextAlarm: Alarm?, now: ZonedDateTime, weather: Weather?,
 }
 
 @Composable
-private fun Tile(icon: String, tint: Color, title: String, subtitle: String, onClick: () -> Unit) {
+private fun Tile(icon: String, tint: Color, title: String, subtitle: String, narrow: Boolean = false, onClick: () -> Unit) {
     Column(
         Modifier
-            .width(116.dp).height(158.dp)
+            .width(if (narrow) 98.dp else 116.dp).height(158.dp)
             .background(Palette.card.copy(alpha = 0.94f), RoundedCornerShape(26.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 14.dp),
+            .padding(horizontal = if (narrow) 6.dp else 10.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(54.dp).background(tint.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
             Symbol(icon, size = 30.dp, color = tint)
         }
         Spacer(Modifier.height(12.dp))
-        Text(title, fontFamily = Outfit, fontSize = 18.sp, color = Palette.text, maxLines = 1)
+        Text(title, fontFamily = Outfit, fontSize = if (narrow) 15.sp else 18.sp, color = Palette.text, maxLines = 1)
         Spacer(Modifier.height(3.dp))
         Text(
             subtitle, fontFamily = Outfit, fontSize = 13.sp, color = Palette.muted,

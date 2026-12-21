@@ -30,7 +30,7 @@ import local.smartclock.alarms.Ringer
 import local.smartclock.weather.WeatherRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class Screen { Clock, Menu, Faces, Alarms, Settings, Apps, Music, Morning, NightLight }
+enum class Screen { Clock, Menu, Faces, Alarms, Settings, Apps, Music, Morning, NightLight, Lamp }
 
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Clock)
@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         AlarmSettings.init(this)
         local.smartclock.music.Music.start(this)
         local.smartclock.radio.Radio.init(this)
+        local.smartclock.lamp.Lamp.start(this)
         watchAlarms()
 
         setContent {
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
             val music by local.smartclock.music.Music.state.collectAsStateWithLifecycle()
             val sleepAt by local.smartclock.music.Music.sleepAt.collectAsStateWithLifecycle()
             val radio by local.smartclock.radio.Radio.state.collectAsStateWithLifecycle()
+            val lamp by local.smartclock.lamp.Lamp.state.collectAsStateWithLifecycle()
             SmartClockApp(
                 screen = screen,
                 light = light,
@@ -106,6 +108,7 @@ class MainActivity : ComponentActivity() {
                 ringing = ringing,
                 music = music,
                 radio = radio,
+                lamp = lamp,
                 sleepAt = sleepAt,
                 onNavigate = { screen = it },
             )
@@ -128,6 +131,10 @@ class MainActivity : ComponentActivity() {
                 if (ringing.isNotEmpty()) screen = Screen.Clock
                 if (ringing.any { it.kind != AlarmKind.Reminder }) {
                     if (!ringer.isRinging) {
+                        // The desk lamp comes on fully with a real alarm (after its sunrise, if any).
+                        if (settings.lampWithAlarm && ringing.any { it.kind == AlarmKind.Alarm }) {
+                            local.smartclock.lamp.Lamp.set(100, 4000)
+                        }
                         ringer.ring(fadeIn = settings.fadeIn && ringing.any { it.kind == AlarmKind.Alarm })
                         autoSilence?.cancel()
                         autoSilence = launch { delay(AUTO_SILENCE_MS); Alarms.dismissAll() }
