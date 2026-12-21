@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -159,7 +160,14 @@ object Alarms {
         schedule()
     }
 
+    /** Re-plans the wake-ups, e.g. after the sunrise length changed in the settings. */
+    @Synchronized
+    fun reschedule() {
+        if (::app.isInitialized) schedule()
+    }
+
     private fun schedule() {
+        scheduleSunrise()
         val manager = app.getSystemService(AlarmManager::class.java)
         val fire = PendingIntent.getBroadcast(
             app, 0, Intent(app, AlarmReceiver::class.java),
@@ -177,13 +185,50 @@ object Alarms {
             else -> manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, fire)
         }
     }
+
+    /**
+     * Wakes the display when the sunrise before the next alarm begins, in case it was switched
+     * off with the middle button (the sunrise only runs while the clock is on screen).
+     */
+    private fun scheduleSunrise() {
+        val manager = app.getSystemService(AlarmManager::class.java)
+        val wake = PendingIntent.getBroadcast(
+            app, 2, Intent(app, AlarmReceiver::class.java).setAction(ACTION_SUNRISE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val minutes = app.getSharedPreferences("smartclock", Context.MODE_PRIVATE).getInt("sunrise_min", 20)
+        val start = nextSunriseAlarm(_pending.value)?.at?.minus(minutes * 60_000L)
+        if (minutes <= 0 || start == null || start <= System.currentTimeMillis()) manager.cancel(wake)
+        else manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, start, wake)
+    }
+
+    /** Switches the display on (no lock screen on this clock); the clock then keeps it on. */
+    fun wakeScreen(context: Context) {
+        val power = context.getSystemService(PowerManager::class.java)
+        if (power.isInteractive) return
+        @Suppress("DEPRECATION") // still the way for an app to switch the screen on
+        power.newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+            "smartclock:wake",
+        ).acquire(5_000)
+    }
+
+    const val ACTION_SUNRISE = "local.smartclock.SUNRISE"
 }
 
-/** Fired by AlarmManager (and at boot): rings what is due and brings the clock to the front. */
+/**
+ * Fired by AlarmManager (and at boot): rings what is due and brings the clock to the front,
+ * switching the display on. Also wakes the display when a sunrise begins.
+ */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alarms.init(context)
+        if (intent.action == Alarms.ACTION_SUNRISE) {
+            Alarms.wakeScreen(context)
+            return
+        }
         if (Alarms.checkDue()) {
+            Alarms.wakeScreen(context)
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -8,6 +8,9 @@ The interface is in Slovak.
 - Clock faces with animations, switchable from a picker (long-press the clock → **Ciferníky**).
 - **Budíky:** alarms (one-time or repeating on chosen days, each with an on/off switch) and
   timers, all set by touch.
+- **Display off:** the middle button switches only the display off (the clock keeps running). It
+  comes back on by itself when the sunrise before an alarm starts and when an alarm or timer
+  rings; no lock screen. Pressing the middle button while an alarm rings snoozes it.
 - **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation), a new
   one every minute.
 - **Počasie** face: the sky outside, animated: sun, the real phase of the moon and stars, drifting

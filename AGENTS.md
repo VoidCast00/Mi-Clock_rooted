@@ -150,6 +150,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 - **Audio recording** crashes the audio driver at 44.1 kHz; 16 kHz works.
 - **Alarm volume** is its own stream (`STREAM_ALARM`, 1–7), set in the app's settings.
 - **Brightness:** the system's auto-brightness works well. The app must not override it.
+- **Middle button = POWER** (`mtk-pmic-keys` sends KEY_MICMUTE, which Generic.kl maps to POWER), so
+  it switches the display off (`mWakefulness=Dozing`). The lock screen is disabled, so it wakes
+  straight to the clock. While the display is off the activity is stopped and the sunrise isn't
+  drawn, so `Alarms.scheduleSunrise` sets a second AlarmManager wake-up at its start
+  (`ACTION_SUNRISE`); `AlarmReceiver` switches the screen on with a `ACQUIRE_CAUSES_WAKEUP`
+  wakelock for that and for anything that rings. `ACTION_SCREEN_OFF` while ringing = snooze.
+  Tested 2026-12-21 (timer and sunrise with the display off).
 - The clock has a light sensor and no battery (always plugged in, so a power cut reboots it;
   alarms are rescheduled at boot).
 - **Wi-Fi** (MediaTek CONNSYS, firmware `WIFI_RAM_CODE_8167` b.1.7f): in some radio environments

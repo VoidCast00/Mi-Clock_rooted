@@ -1,6 +1,9 @@
 package local.smartclock
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.SensorManager
 import android.media.AudioManager
 import android.os.Bundle
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setShowWhenLocked(true) // never behind a lock screen when an alarm wakes the display
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // As the home app there is nothing to go "back" to; back only closes overlays.
@@ -100,6 +104,7 @@ class MainActivity : ComponentActivity() {
                     new.save(prefs)
                     Alarms.snoozeMs = new.snoozeMinutes * 60_000L
                     place.value = new.place
+                    Alarms.reschedule() // the sunrise wake-up depends on its length
                 },
                 onTestAlarm = ::testAlarm,
                 weather = currentWeather,
@@ -115,7 +120,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The middle button switches the display off; doing that while an alarm rings snoozes it. */
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Alarms.ringing.value.forEach {
+                if (it.kind == AlarmKind.Alarm) Alarms.snooze(it.id) else Alarms.dismiss(it.id)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(screenOff)
+        super.onDestroy()
+    }
+
     private fun watchAlarms() {
+        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         // While the clock is on screen, check every second (AlarmManager covers the rest).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

@@ -28,6 +28,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lets the alarm bring the clock to the front over another app (granted with appops). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Wakes the display (switched off with the middle button) for the sunrise and the alarm. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Needed to list other apps' launcher activities in the app drawer (package visibility, API 30+). -->
     <queries>
