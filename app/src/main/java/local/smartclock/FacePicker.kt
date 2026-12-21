@@ -56,7 +56,12 @@ fun FacePicker(
     ) {
         Box(Modifier.padding(horizontal = 12.dp)) { local.smartclock.ui.ScreenHeader("Ciferníky", onClose) }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // Opens at the face in use, not at the first one.
+            val list = androidx.compose.foundation.lazy.rememberLazyListState(
+                initialFirstVisibleItemIndex = (ClockFaces.all.indexOfFirst { it.id == selectedId } - 1).coerceAtLeast(0),
+            )
             LazyRow(
+                state = list,
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -68,7 +73,7 @@ fun FacePicker(
                         FacePreview(face, state, screenSize, selected = face.id == selectedId)
                         Text(
                             face.name,
-                            fontSize = 14.sp,
+                            fontSize = 18.sp,
                             color = if (face.id == selectedId) FaceColors.accent else Color(0xFFCCCCCC),
                             modifier = Modifier.padding(top = 8.dp),
                         )
@@ -85,7 +90,7 @@ fun FacePicker(
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Animácie", fontSize = 15.sp, color = Color(0xFFCCCCCC), modifier = Modifier.padding(end = 12.dp))
+            Text("Animácie (pohyb oblakov, dažďa…)", fontSize = 16.sp, color = Color(0xFFCCCCCC), modifier = Modifier.padding(end = 12.dp))
             Switch(checked = state.animated, onCheckedChange = null)
         }
     }

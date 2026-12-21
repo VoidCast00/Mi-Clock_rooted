@@ -47,7 +47,7 @@ private fun loadApps(context: Context): List<LaunchableApp> {
     val iconPx = (48 * context.resources.displayMetrics.density).toInt()
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-        .filter { it.activityInfo.packageName != context.packageName }
+        .filter { it.activityInfo.packageName != context.packageName && it.activityInfo.packageName !in HIDDEN }
         .map {
             LaunchableApp(
                 label = it.loadLabel(pm).toString(),
@@ -111,3 +111,9 @@ fun AppDrawer(onClose: () -> Unit) {
         }
     }
 }
+
+/**
+ * Not shown in the app list: root access (Magisk), Android's own clock (alarms belong in this
+ * app) and system settings (still reachable from Nastavenia → Systém Android).
+ */
+private val HIDDEN = setOf("com.topjohnwu.magisk", "com.android.deskclock", "com.android.settings")

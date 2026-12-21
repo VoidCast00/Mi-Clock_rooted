@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,17 +53,22 @@ fun LampScreen(lamp: LampState, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.panel).padding(horizontal = 12.dp, vertical = 8.dp)) {
         ScreenHeader("Lampa", onClose) {
             Text(
-                if (lamp.connected) "" else "Lampa sa pripája…",
-                fontSize = 15.sp, color = Palette.muted, modifier = Modifier.padding(end = 8.dp),
+                if (lamp.connected) "" else "Nedostupná · skúšam znova…",
+                fontSize = 17.sp, color = Palette.danger, modifier = Modifier.padding(end = 8.dp),
             )
         }
-        Row(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Greyed out until the lamp answers, so nothing looks like it works when it can't.
+        Row(
+            Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                .graphicsLayer { alpha = if (lamp.connected) 1f else 0.4f },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Power(lamp)
             Spacer(Modifier.width(28.dp))
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 Text("Jas", fontSize = 16.sp, color = Palette.muted)
                 Spacer(Modifier.height(8.dp))
-                BrightnessBar(if (lamp.on) lamp.brightness else 0)
+                BrightnessBar(lamp.brightness, lamp.on)
                 Spacer(Modifier.height(22.dp))
                 Text("Farba svetla", fontSize = 16.sp, color = Palette.muted)
                 Spacer(Modifier.height(8.dp))
@@ -116,7 +122,7 @@ private fun Power(lamp: LampState) {
 
 /** A thick bar: tap or drag to set 1–100 %. Sends when the finger lifts, so dragging doesn't flood the lamp. */
 @Composable
-private fun BrightnessBar(value: Int) {
+private fun BrightnessBar(value: Int, on: Boolean) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging ?: (value / 100f)
     BoxWithConstraints(
@@ -141,7 +147,17 @@ private fun BrightnessBar(value: Int) {
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(shown.coerceIn(0f, 1f))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF7A4A1E), Palette.accent))),
+                .background(
+                    if (on || dragging != null) Brush.horizontalGradient(listOf(Color(0xFF7A4A1E), Palette.accent))
+                    else Brush.horizontalGradient(listOf(Palette.cardHigh, Color(0xFF4A4A4E))),
+                ),
+        )
+        // The handle at the end of the fill.
+        Box(
+            Modifier
+                .padding(start = (maxWidth * shown.coerceIn(0f, 1f) - 5.dp).coerceIn(0.dp, maxWidth - 10.dp))
+                .width(10.dp).fillMaxHeight().padding(vertical = 6.dp)
+                .background(Color.White, RoundedCornerShape(5.dp)),
         )
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Symbol("brightness_low", 24.dp, Palette.text)

@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -259,23 +260,29 @@ private fun AlarmVolumeRow(context: Context, onTest: () -> Unit) {
     val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_ALARM) }
     val min = remember { audio.getStreamMinVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1) }
     var level by remember { mutableIntStateOf(audio.getStreamVolume(AudioManager.STREAM_ALARM)) }
-    SettingRow("volume_up", "Hlasitosť budíka") {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
-            for (step in min..max) {
-                val on = step <= level
-                Box(
-                    Modifier
-                        .width(20.dp).height((14 + (step - min) * 4).dp) // bars grow like a volume meter
-                        .background(if (on) ACCENT else Color(0xFF3A3A3C), RoundedCornerShape(5.dp))
-                        .clickable {
-                            level = step
-                            audio.setStreamVolume(AudioManager.STREAM_ALARM, step, 0)
-                        }
-                )
-            }
-        }
+    fun set(step: Int) {
+        level = step.coerceIn(min, max)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, level, 0)
+    }
+    SettingRow("volume_up", "Hlasitosť budíka", if (level <= 2) "Dosť potichu, dá sa prespať" else null) {
+        // Big − and + instead of thin bars: easy to hit, and the level is a number.
+        VolumeStep("remove") { set(level - 1) }
+        Text(
+            "$level / $max", fontSize = 20.sp, color = Color.White, textAlign = TextAlign.Center,
+            modifier = Modifier.width(64.dp),
+        )
+        VolumeStep("add") { set(level + 1) }
+        Spacer(Modifier.width(6.dp))
         TextButton(onClick = onTest) { Text("Vyskúšať", fontSize = 16.sp) }
     }
+}
+
+@Composable
+private fun VolumeStep(icon: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(52.dp).background(Color(0xFF2C2C2E), RoundedCornerShape(50)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { local.smartclock.ui.Symbol(icon, size = 28.dp, color = Color.White) }
 }
 
 @Composable
@@ -290,7 +297,7 @@ private fun SettingRow(icon: String, title: String, subtitle: String? = null, co
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 17.sp, color = Color.White)
-            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = FaceColors.secondary)
+            if (subtitle != null) Text(subtitle, fontSize = 14.sp, color = Color(0xFFB4B4BA))
         }
         control()
     }

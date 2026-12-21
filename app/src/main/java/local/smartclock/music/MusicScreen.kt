@@ -172,20 +172,23 @@ internal fun SleepTimer(sleepAt: Long?, tick: Long) {
     val on = left != null
     Row(
         Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .width(206.dp)
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
             .background(if (on) Palette.accent.copy(alpha = 0.18f) else Palette.card)
             .clickable {
                 val next = if (left == null) SLEEP_CHOICES.first() else SLEEP_CHOICES.firstOrNull { it > left }
                 Music.setSleepTimer(next)
             }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Symbol("bedtime", 20.dp, if (on) Palette.accent else Palette.muted)
+        Symbol("bedtime", 22.dp, if (on) Palette.accent else Palette.muted)
         Spacer(Modifier.width(8.dp))
         Text(
-            if (left == null) "Vypnúť o…" else "Vypne sa o $left min",
-            fontSize = 15.sp, color = if (on) Palette.accent else Palette.text,
+            if (left == null) "Časovač spánku" else "Vypne sa o $left min",
+            fontSize = 15.sp, maxLines = 1, softWrap = false, color = if (on) Palette.accent else Palette.text,
         )
     }
 }
@@ -244,18 +247,18 @@ private fun Step(n: Int, text: String) {
 fun NowPlayingPill(now: NowPlaying, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(Color(0xCC1C1C1E))
             .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 14.dp, end = 18.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Symbol(if (now.playing) "music_note" else "pause", 18.dp, if (now.playing) Palette.green else Palette.muted)
+        Symbol(if (now.playing) "music_note" else "pause", 24.dp, if (now.playing) Palette.green else Palette.muted)
         Spacer(Modifier.width(8.dp))
         Text(
             listOfNotNull(now.title, now.artist).joinToString(" · "),
-            fontSize = 14.sp, color = if (now.playing) Palette.text else Palette.muted,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 300.dp),
+            fontSize = 18.sp, color = if (now.playing) Palette.text else Palette.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp),
         )
     }
 }

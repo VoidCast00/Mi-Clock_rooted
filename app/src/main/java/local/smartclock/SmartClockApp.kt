@@ -97,7 +97,9 @@ fun SmartClockApp(
                     .pointerInput(screen, light.night, settings.nightLight) {
                         if (screen == Screen.Clock) detectTapGestures(
                             // In a dark room a tap turns on the night light.
-                            onTap = { if (light.night && settings.nightLight) onNavigate(Screen.NightLight) },
+                            // In the dark a tap is the night light; otherwise any tap opens the menu (easier
+                            // to find than the long-press, which always opens it).
+                            onTap = { onNavigate(if (light.night && settings.nightLight) Screen.NightLight else Screen.Menu) },
                             onLongPress = { onNavigate(Screen.Menu) },
                         )
                     }

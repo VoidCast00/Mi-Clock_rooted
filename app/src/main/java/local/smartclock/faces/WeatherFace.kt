@@ -97,15 +97,15 @@ val WeatherFace = ClockFace(id = "weather", name = "Počasie", showsWeather = tr
         }
 
         BoxWithConstraints(Modifier.fillMaxSize().padding(start = 34.dp), contentAlignment = Alignment.CenterStart) {
-            val size = with(LocalDensity.current) { minOf(maxHeight * 0.42f, maxWidth / 3.2f).toSp() }
-            val shadow = Shadow(Color(0x66000000), Offset(0f, 2f), 12f)
+            val size = with(LocalDensity.current) { minOf(maxHeight * 0.46f, maxWidth / 3.0f).toSp() }
+            val shadow = Shadow(Color(0x99000000), Offset(0f, 2f), 18f) // keeps white text clear over light clouds
             Column {
                 Row {
                     Text(state.hours, style = displayStyle(Outfit, size, FontWeight.SemiBold, Color.White).copy(shadow = shadow))
-                    Text(state.minutes, style = displayStyle(Outfit, size, FontWeight.ExtraLight, Color.White.copy(alpha = 0.9f)).copy(shadow = shadow))
+                    Text(state.minutes, style = displayStyle(Outfit, size, FontWeight.Normal, Color.White).copy(shadow = shadow))
                 }
                 Spacer(Modifier.height(10.dp))
-                val small = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Light, fontSize = 19.sp, color = Color.White, shadow = shadow)
+                val small = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 20.sp, color = Color.White, shadow = shadow)
                 if (weather != null) {
                     val (text, icon) = describe(weather.code, day)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,7 +116,7 @@ val WeatherFace = ClockFace(id = "weather", name = "Počasie", showsWeather = tr
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "${state.format("EEEE d. MMMM")}  ·  ${degrees(weather.today.max)} / ${degrees(weather.today.min)}",
-                        style = small.copy(color = Color.White.copy(alpha = 0.85f)),
+                        style = small,
                     )
                 } else {
                     Text(state.format("EEEE d. MMMM"), style = small)

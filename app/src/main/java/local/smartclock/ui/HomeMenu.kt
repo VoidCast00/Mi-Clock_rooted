@@ -117,7 +117,21 @@ fun HomeMenu(
                     lamp.on -> "Svieti ${lamp.brightness} %"
                     else -> "Vypnutá"
                 }, narrow = narrow) { onNavigate(Screen.Lamp) }
-                Tile("settings", Palette.teal, "Nastavenia", "Zvuk a počasie", narrow = narrow) { onNavigate(Screen.Settings) }
+                Tile("settings", Palette.teal, "Nastavenia", "Budík, Wi-Fi a počasie", narrow = narrow) { onNavigate(Screen.Settings) }
+            }
+            Spacer(Modifier.height(14.dp))
+            // A visible way back (a tap anywhere outside the tiles works too).
+            Row(
+                Modifier
+                    .height(48.dp)
+                    .background(Palette.card.copy(alpha = 0.94f), RoundedCornerShape(50))
+                    .clickable { onNavigate(Screen.Clock) }
+                    .padding(horizontal = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Symbol("close", size = 22.dp, color = Palette.text)
+                Spacer(Modifier.width(8.dp))
+                Text("Späť k hodinám", fontFamily = Outfit, fontSize = 17.sp, color = Palette.text)
             }
         }
     }
@@ -162,8 +176,8 @@ private fun Tile(icon: String, tint: Color, title: String, subtitle: String, nar
         Text(title, fontFamily = Outfit, fontSize = if (narrow) 15.sp else 18.sp, color = Palette.text, maxLines = 1)
         Spacer(Modifier.height(3.dp))
         Text(
-            subtitle, fontFamily = Outfit, fontSize = 13.sp, color = Palette.muted,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp,
+            subtitle, fontFamily = Outfit, fontSize = 14.sp, color = Color(0xFFB4B4BA),
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp,
         )
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -152,18 +153,19 @@ private fun AlarmList(
             ) {
                 Text(
                     timeText(setting.hour, setting.minute, is24Hour),
-                    fontFamily = Outfit, fontWeight = FontWeight.Light, fontSize = 38.sp,
+                    fontFamily = Outfit, fontSize = 40.sp,
                     color = if (ring != null) Color.White else FaceColors.secondary,
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(
-                        listOfNotNull(setting.label.ifBlank { null }, repeatText(setting.days) ?: "raz").joinToString(" · "),
-                        fontSize = 15.sp, color = FaceColors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        listOfNotNull(setting.label.ifBlank { null }, repeatText(setting.days) ?: "jednorazovo").joinToString(" · ")
+                            .replaceFirstChar { it.titlecase() },
+                        fontSize = 17.sp, color = Color(0xFFC8C8CE), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     if (ring != null) {
                         Text(
                             (if (ring.id != setting.id) "odložený · " else "") + "zazvoní o " + inText(ring.at - now.toInstant().toEpochMilli()),
-                            fontSize = 14.sp, color = ACCENT, maxLines = 1,
+                            fontSize = 16.sp, color = ACCENT, maxLines = 1,
                         )
                     }
                 }
@@ -175,8 +177,8 @@ private fun AlarmList(
             }
         }
         item {
-            TextButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text("+  Pridať budík", fontSize = 17.sp)
+            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                BigButton("+  Pridať budík", onAdd)
             }
         }
     }
@@ -196,6 +198,7 @@ private fun AlarmEditor(
     var hour by remember { mutableIntStateOf(setting.hour) }
     var minute by remember { mutableIntStateOf(setting.minute) }
     var days by remember { mutableStateOf(setting.days) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val edited = setting.copy(hour = hour, minute = minute, days = days)
     val now = rememberNow(everySecond = false)
 
@@ -217,11 +220,26 @@ private fun AlarmEditor(
                 }
                 Text(
                     "Zazvoní o " + inText(edited.nextRing(now) - now.toInstant().toEpochMilli()),
-                    fontSize = 15.sp, color = ACCENT, modifier = Modifier.padding(top = 14.dp),
+                    fontSize = 17.sp, color = ACCENT, modifier = Modifier.padding(top = 14.dp),
                 )
             }
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp)) {
-                Text("Opakovať", fontSize = 15.sp, color = FaceColors.secondary)
+            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp)) {
+                Text(if (isNew) "Nový budík" else "Upraviť budík", fontSize = 22.sp, color = Color.White)
+                Spacer(Modifier.height(8.dp))
+                Text("Opakovať", fontSize = 16.sp, color = Color(0xFFB4B4BA))
+                Spacer(Modifier.height(6.dp))
+                // Quick choices first, then single days.
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Jednorazovo" to emptySet(), "Pracovné dni" to (1..5).toSet(), "Každý deň" to (1..7).toSet()).forEach { (name, set) ->
+                        val on = days == set
+                        Box(
+                            Modifier.weight(1f).height(44.dp)
+                                .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
+                                .clickable { days = set },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(name, fontSize = 15.sp, color = if (on) Color.Black else Color.White, maxLines = 1) }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     DAY_SHORT.forEachIndexed { i, name ->
@@ -229,37 +247,42 @@ private fun AlarmEditor(
                         val on = day in days
                         Box(
                             Modifier
-                                .size(38.dp)
-                                .background(if (on) ACCENT else CARD, CircleShape)
+                                .weight(1f).height(44.dp)
+                                .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
                                 .clickable { days = if (on) days - day else days + day },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(name, fontSize = 14.sp, color = if (on) Color.Black else Color.White)
-                        }
-                    }
-                }
-                Row(Modifier.padding(top = 6.dp)) {
-                    listOf("Raz" to emptySet(), "Prac. dni" to (1..5).toSet(), "Každý deň" to (1..7).toSet()).forEach { (name, set) ->
-                        TextButton(onClick = { days = set }) {
-                            Text(name, fontSize = 15.sp, color = if (days == set) ACCENT else Color.White)
+                            Text(name, fontSize = 16.sp, color = if (on) Color.Black else Color.White)
                         }
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 if (!isNew && isOn && setting.days.isNotEmpty()) {
-                    TextButton(onClick = { onSkip(setting) }) { Text("Preskočiť najbližšie zvonenie", fontSize = 15.sp) }
+                    FilledTonalButton(onClick = { onSkip(setting) }, shape = RoundedCornerShape(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                        Text("Preskočiť najbližšie zvonenie", fontSize = 16.sp)
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!isNew) {
-                        TextButton(onClick = { onDelete(setting) }) { Text("Odstrániť", fontSize = 16.sp, color = Color(0xFFFF6961)) }
+                        // Two steps, so a stray tap can't delete an alarm.
+                        FilledTonalButton(
+                            onClick = { if (confirmDelete) onDelete(setting) else confirmDelete = true },
+                            shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 14.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = if (confirmDelete) Color(0xFFFF6961) else CARD,
+                                contentColor = if (confirmDelete) Color.Black else Color(0xFFFF6961),
+                            ),
+                        ) {
+                            Text(if (confirmDelete) "Naozaj?" else "Odstrániť", fontSize = 17.sp, modifier = Modifier.padding(vertical = 6.dp))
+                        }
                     }
                     Spacer(Modifier.weight(1f))
-                    FilledTonalButton(onClick = onCancel, shape = RoundedCornerShape(16.dp)) {
+                    FilledTonalButton(onClick = onCancel, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
                         Text("Zrušiť", fontSize = 17.sp, modifier = Modifier.padding(vertical = 6.dp))
                     }
                     Button(
                         onClick = { onSave(edited) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ACCENT, contentColor = Color.Black),
                     ) {
                         Text("Uložiť", fontSize = 17.sp, modifier = Modifier.padding(vertical = 6.dp))
@@ -276,48 +299,52 @@ private val PRESETS = listOf(1, 3, 5, 10, 15, 20, 30, 60)
 private fun TimersTab(pending: List<Alarm>, onCustom: () -> Unit) {
     val timers = pending.filter { it.kind == AlarmKind.Timer }
     val now = rememberNow(everySecond = timers.isNotEmpty())
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(250.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxSize().padding(bottom = 4.dp)) {
+        // Presets fill the space: one big tap starts a timer.
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (PRESETS.map { minutes ->
                 (if (minutes >= 60) "${minutes / 60} h" else "$minutes min") to { Alarms.startTimer(minutes * 60_000L) }
-            } + ("Iný…" to onCustom)).chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            } + ("Iný čas" to onCustom)).chunked(3).forEach { row ->
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (name, start) ->
                         Box(
                             Modifier
-                                .width(76.dp).height(54.dp)
-                                .background(CARD, RoundedCornerShape(14.dp))
+                                .weight(1f).fillMaxHeight()
+                                .background(CARD, RoundedCornerShape(16.dp))
                                 .clickable(onClick = start),
                             contentAlignment = Alignment.Center,
-                        ) { Text(name, fontSize = 17.sp, color = Color.White) }
+                        ) { Text(name, fontSize = 22.sp, color = Color.White, maxLines = 1) }
                     }
                 }
             }
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            if (timers.isEmpty()) {
-                Text(
-                    "Ťuknite na čas a časovač sa spustí.",
-                    fontSize = 15.sp, color = FaceColors.secondary, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 60.dp),
-                )
-            }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (timers.isNotEmpty()) {
+            LazyColumn(
+                Modifier.width(220.dp).fillMaxHeight().padding(start = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 items(timers, key = { it.id }) { timer ->
-                    Row(
-                        Modifier.fillMaxWidth().background(CARD, RoundedCornerShape(16.dp))
-                            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        Modifier.fillMaxWidth().background(CARD, RoundedCornerShape(16.dp)).padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                countdown(timer.at - now.toInstant().toEpochMilli()),
-                                fontFamily = Outfit, fontSize = 30.sp, color = Color.White,
-                            )
-                            Text(durationText(timer.durationMs), fontSize = 13.sp, color = FaceColors.secondary)
+                        Text(durationText(timer.durationMs), fontSize = 15.sp, color = Color(0xFFB4B4BA))
+                        Text(
+                            countdown(timer.at - now.toInstant().toEpochMilli()),
+                            fontFamily = Outfit, fontSize = 48.sp, lineHeight = 52.sp, color = Color.White,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            Box(
+                                Modifier.weight(1f).height(48.dp).background(Color(0xFF2C2C2E), RoundedCornerShape(12.dp))
+                                    .clickable { Alarms.extend(timer.id, 60_000L) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("+1 min", fontSize = 17.sp, color = ACCENT) }
+                            Box(
+                                Modifier.weight(1f).height(48.dp).background(Color(0xFF2C2C2E), RoundedCornerShape(12.dp))
+                                    .clickable { Alarms.cancel(timer.id) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("Zrušiť", fontSize = 17.sp, color = Color(0xFFFF6961)) }
                         }
-                        TextButton(onClick = { Alarms.extend(timer.id, 60_000L) }) { Text("+1 min", fontSize = 15.sp) }
-                        TextButton(onClick = { Alarms.cancel(timer.id) }) { Text("Zrušiť", fontSize = 15.sp, color = Color(0xFFFF6961)) }
                     }
                 }
             }

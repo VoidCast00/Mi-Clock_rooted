@@ -5,9 +5,12 @@ Xiaomi Mi Smart Clock (800×480 landscape) running LineageOS. It replaces the la
 device boots straight into a full-screen clock. It works on its own: no account, no cloud, no PC.
 The interface is in Slovak.
 
-- Clock faces with animations, switchable from a picker (long-press the clock → **Ciferníky**).
+- **Menu:** tap the clock (in a dark room a tap is the night light; a long-press always opens it).
+- Clock faces with animations, switchable from a picker (menu → **Ciferníky**).
 - **Budíky:** alarms (one-time or repeating on chosen days, each with an on/off switch) and
   timers, all set by touch.
+- **Ringing alarm:** the big button, a tap anywhere, or any button on the clock snoozes; switching
+  it off needs "Vypnúť" held down for a moment, so a sleepy tap can't make anyone oversleep.
 - **Display off:** the middle button switches only the display off (the clock keeps running). It
   comes back on by itself when the sunrise before an alarm starts and when an alarm or timer
   rings; no lock screen. Pressing the middle button while an alarm rings snoozes it.
@@ -16,7 +19,7 @@ The interface is in Slovak.
 - **Počasie** face: the sky outside, animated: sun, the real phase of the moon and stars, drifting
   clouds, rain, snow, fog or a thunderstorm (Open-Meteo, free, no key).
 - **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
-- **Meniny** and Slovak holidays (offline) on the morning screen and in the long-press menu.
+- **Meniny** and Slovak holidays (offline) on the morning screen and in the menu.
 - Night mode: in a dark room the whole screen is tinted dim red (light sensor).
 - **Nočné svetlo:** in a dark room, tap the clock and the screen becomes a warm lamp (three
   brightness levels; tap again or it goes off after 15 minutes).

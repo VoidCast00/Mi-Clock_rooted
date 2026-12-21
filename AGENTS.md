@@ -15,7 +15,7 @@ what isn't obvious.
 
 ## Layout (`app/src/main/java/local/smartclock/`)
 - `MainActivity.kt`: HOME activity, screens, volume keys (they silence a ringing alarm).
-- `SmartClockApp.kt`: the top-level UI and the long-press menu.
+- `SmartClockApp.kt`: the top-level UI and the menu.
 - `SettingsScreen.kt`: `AppSettings` (saved in SharedPreferences) and its screen.
 - `faces/`: clock faces (`ClockFace` API, see README).
 - `alarms/`:
@@ -135,8 +135,11 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## Testing on the clock
 - See the screen: `adb exec-out screencap -p > shot.png` (screen pixels = 800×480).
   Tap: `adb shell input tap X Y`. Long-press: `adb shell input swipe X Y X Y 800`.
+  Hold (e.g. "Vypnúť" on a ringing alarm, 1.5 s): `adb shell input swipe X Y X Y 2200`.
+  After `adb install` the Home intent may open the app list; screenshot before tapping blind.
   `adb shell uiautomator dump` helps find buttons.
-- Long-press the clock → menu: Budíky (alarms and timers), Ciferníky (faces), Hudba (Bluetooth music),
+- Long-press the clock → menu (a tap too, unless the room is dark: then a tap opens the night
+  light). Menu tiles are at y≈255 (x 134/267/400/534/667), "Späť k hodinám" below them. Budíky (alarms and timers), Ciferníky (faces), Hudba (Bluetooth music),
   Nastavenia (settings; Aplikácie is in there). Home on the clock also opens the app list.
 - A 1-minute timer is the quickest way to test ringing.
 

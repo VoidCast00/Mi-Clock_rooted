@@ -159,7 +159,7 @@ private fun StationCard(station: Station, live: Boolean, radio: RadioState, modi
         Spacer(Modifier.height(4.dp))
         Text(
             when {
-                !live -> "Ťuknite na ▶ alebo potiahnite"
+                !live -> "Spustite ▶ alebo potiahnite prstom do strany"
                 radio.failed -> "Bez pripojenia, skúšam znova…"
                 !radio.playing -> "Pripája sa…"
                 else -> radio.title ?: "Naživo"
@@ -209,17 +209,17 @@ private fun Controls(
     val audio = LocalContext.current.getSystemService(AudioManager::class.java)
     fun volume(direction: Int) = audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(if (showList) "view_carousel" else "format_list_bulleted", onList, size = 50.dp)
-        Spacer(Modifier.width(22.dp))
-        RoundIconButton("volume_down", { volume(AudioManager.ADJUST_LOWER) }, size = 50.dp)
-        Spacer(Modifier.width(14.dp))
+        RoundIconButton(if (showList) "view_carousel" else "format_list_bulleted", onList, size = 56.dp)
+        Spacer(Modifier.width(12.dp))
+        RoundIconButton("volume_down", { volume(AudioManager.ADJUST_LOWER) }, size = 56.dp)
+        Spacer(Modifier.width(12.dp))
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(Palette.accent).clickable(onClick = onPlay),
+            Modifier.size(68.dp).clip(CircleShape).background(Palette.accent).clickable(onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) { Symbol(if (radio.on) "stop" else "play_arrow", 40.dp, Color.Black) }
-        Spacer(Modifier.width(14.dp))
-        RoundIconButton("volume_up", { volume(AudioManager.ADJUST_RAISE) }, size = 50.dp)
-        Spacer(Modifier.width(22.dp))
+        Spacer(Modifier.width(12.dp))
+        RoundIconButton("volume_up", { volume(AudioManager.ADJUST_RAISE) }, size = 56.dp)
+        Spacer(Modifier.width(12.dp))
         SleepTimer(sleepAt, tick)
     }
 }
@@ -229,26 +229,29 @@ private fun Controls(
 private fun StationList(radio: RadioState, modifier: Modifier, onPick: (Station) -> Unit) {
     Column(
         modifier.widthIn(max = 500.dp).padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically),
     ) {
+        // The station playing, or else the one ▶ would start.
+        val current = radio.station ?: Radio.last
         STATIONS.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { station ->
                     val color = Color(station.color)
-                    val selected = radio.station == station
+                    val selected = current == station
                     Row(
                         Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .height(42.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) color.copy(alpha = 0.22f) else Palette.card)
+                            .background(if (selected) color.copy(alpha = 0.28f) else Palette.card)
+                            .then(if (selected) Modifier.border(2.dp, color, RoundedCornerShape(12.dp)) else Modifier)
                             .clickable { onPick(station) }
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(color))
                         Spacer(Modifier.width(9.dp))
-                        Text(station.label, fontSize = 16.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(station.label, fontSize = 17.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -269,20 +272,28 @@ private fun nearestPage(pager: PagerState, station: Station): Int {
 @Composable
 fun RadioPill(radio: RadioState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val station = radio.station ?: return
-    Row(
-        modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xCC1C1C1E))
-            .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Symbol("radio", 18.dp, if (radio.playing) Palette.green else Palette.muted)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xCC1C1C1E))
+                .clickable(onClick = onClick)
+                .padding(start = 14.dp, end = 18.dp, top = 9.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Symbol("radio", 24.dp, if (radio.playing) Palette.green else Palette.muted)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                listOfNotNull(station.name, radio.title).joinToString(" · "),
+                fontSize = 18.sp, color = if (radio.playing) Palette.text else Palette.muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 330.dp),
+            )
+        }
         Spacer(Modifier.width(8.dp))
-        Text(
-            listOfNotNull(station.name, radio.title).joinToString(" · "),
-            fontSize = 14.sp, color = if (radio.playing) Palette.text else Palette.muted,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 320.dp),
-        )
+        // Stop straight from the clock face, without opening the radio.
+        Box(
+            Modifier.size(46.dp).clip(CircleShape).background(Color(0xCC1C1C1E)).clickable { Radio.stop() },
+            contentAlignment = Alignment.Center,
+        ) { Symbol("stop", 26.dp, Palette.text) }
     }
 }

@@ -50,7 +50,7 @@ val SkyFace = ClockFace(id = "sky", name = "Obloha") { state ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     Text(state.hours, style = displayStyle(Outfit, size, FontWeight.SemiBold, Color.White))
-                    Text(state.minutes, style = displayStyle(Outfit, size, FontWeight.ExtraLight, Color.White.copy(alpha = 0.85f)))
+                    Text(state.minutes, style = displayStyle(Outfit, size, FontWeight.Normal, Color.White))
                 }
                 Text(
                     text = "${greeting(state.now.hour)}  ·  ${state.format("EEEE d. MMMM")}",
@@ -68,8 +68,8 @@ val SkyFace = ClockFace(id = "sky", name = "Obloha") { state ->
 }
 
 private fun greeting(hour: Int) = when (hour) {
-    in 5..11 -> "Dobré ráno"
-    in 12..17 -> "Dobrý deň"
+    in 4..10 -> "Dobré ráno" // same hours as the morning screen
+    in 11..17 -> "Dobrý deň"
     in 18..22 -> "Dobrý večer"
     else -> "Dobrú noc"
 }

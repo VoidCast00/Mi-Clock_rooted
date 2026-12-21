@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,7 +68,7 @@ val PhotoFace = ClockFace(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (photos.isEmpty()) {
-            Empty()
+            Empty(state)
         } else {
             Crossfade(bitmap, animationSpec = state.motion(tween(1500)), label = "photo") { b ->
                 if (b != null) {
@@ -98,20 +100,31 @@ val PhotoFace = ClockFace(
     }
 }
 
+/** No photos yet: still a clock (the time comes first), with a short hint how to add photos. */
 @androidx.compose.runtime.Composable
-private fun Empty() {
+private fun Empty(state: FaceState) {
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Symbol("photo_library", 64.dp, FaceColors.secondary)
-        Spacer(Modifier.height(14.dp))
-        Text("Zatiaľ žiadne fotky", fontFamily = Outfit, fontSize = 24.sp, color = FaceColors.primary)
-        Spacer(Modifier.height(8.dp))
         Text(
-            "Pošlite ich z telefónu: v galérii Zdieľať → Bluetooth → Hodiny.\nNa hodinách potom ťuknite na Prijať.",
-            fontFamily = Outfit, fontSize = 16.sp, color = FaceColors.secondary, textAlign = TextAlign.Center,
+            "${state.hours}:${state.minutes}",
+            fontFamily = Outfit, fontSize = 130.sp, lineHeight = 130.sp, color = FaceColors.primary,
         )
+        Text(
+            state.format("EEEE d. MMMM").replaceFirstChar { it.titlecase() },
+            fontFamily = Outfit, fontSize = 22.sp, color = FaceColors.primary,
+        )
+        Spacer(Modifier.height(22.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Symbol("photo_library", 26.dp, FaceColors.secondary)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Fotky pošlete z telefónu: Zdieľať → Bluetooth → Hodiny",
+                fontFamily = Outfit, fontSize = 17.sp, color = Color(0xFFB4B4BA),
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }

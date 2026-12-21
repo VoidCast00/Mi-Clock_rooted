@@ -6,7 +6,16 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,7 +61,11 @@ private val RING = Color(0xFFFF9F0A)
 /** Slovak weekday abbreviations, Monday first (ISO order). */
 internal val DAY_SHORT = listOf("Po", "Ut", "St", "Št", "Pi", "So", "Ne")
 
-/** Full screen while something rings. Stop (or volume + and − together) silences it. */
+/**
+ * Full screen while something rings. For an alarm the big bright button (and a tap anywhere, and
+ * the buttons on the clock) only snoozes; switching it off needs the other button held down for
+ * a moment, so a sleepy tap can't make anyone oversleep.
+ */
 @Composable
 fun RingingScreen(
     ringing: List<Alarm>,
@@ -65,8 +78,9 @@ fun RingingScreen(
     val alarm = ringing.firstOrNull() ?: return
     val now = rememberNow(everySecond = false)
     val pulse by rememberInfiniteTransition(label = "ring").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Restart), label = "ring-pulse",
+        0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "ring-pulse",
     )
+    val isAlarm = alarm.kind == AlarmKind.Alarm
     val (title, subtitle) = when (alarm.kind) {
         AlarmKind.Timer -> "Čas vypršal" to (alarm.label.ifBlank { null }
             ?: "Časovač ${durationText(alarm.durationMs)}")
@@ -77,52 +91,97 @@ fun RingingScreen(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .background(Brush.radialGradient(listOf(RING.copy(alpha = 0.18f), Color.Transparent), radius = 700f))
-            // An alarm snoozes with a tap anywhere; only the button switches it off.
             .clickable(remember { MutableInteractionSource() }, indication = null) {
-                if (alarm.kind == AlarmKind.Alarm) onSnooze(alarm)
+                if (isAlarm) onSnooze(alarm)
             },
         contentAlignment = Alignment.Center,
     ) {
+        // A slow warm glow behind everything (never a line through the text).
         Canvas(Modifier.fillMaxSize()) {
-            val base = size.minDimension * 0.28f
-            val p = if (animated) pulse else 0.4f
-            drawCircle(RING.copy(alpha = 0.5f * (1 - p)), base * (1 + p * 0.9f), style = Stroke(3.dp.toPx()))
+            val p = if (animated) pulse else 0.5f
+            drawRect(Brush.radialGradient(
+                listOf(RING.copy(alpha = 0.10f + 0.16f * p), Color.Transparent),
+                center = center, radius = size.minDimension * (0.75f + 0.25f * p),
+            ))
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-            Text(subtitle, fontFamily = Outfit, fontSize = 20.sp, color = RING, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp),
+        ) {
+            Text(subtitle, fontFamily = Outfit, fontSize = 22.sp, color = RING, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 title,
-                fontFamily = Outfit, fontWeight = FontWeight.Light,
-                fontSize = if (title.length > 14) 40.sp else 72.sp,
-                lineHeight = if (title.length > 14) 48.sp else 80.sp,
-                color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 8.dp),
+                fontFamily = Outfit,
+                fontSize = if (title.length > 14) 40.sp else 76.sp,
+                lineHeight = if (title.length > 14) 46.sp else 80.sp,
+                color = Color.White, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            if (alarm.kind == AlarmKind.Alarm) {
-                Text("Ťuknite kamkoľvek a budík sa odloží", fontFamily = Outfit, fontSize = 15.sp, color = FaceColors.secondary)
-            }
             if (ringing.size > 1) {
-                Text("+${ringing.size - 1} ďalšie", fontFamily = Outfit, fontSize = 15.sp, color = FaceColors.secondary)
+                Text("+${ringing.size - 1} ďalšie", fontFamily = Outfit, fontSize = 17.sp, color = FaceColors.secondary)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 18.dp)) {
-                if (alarm.kind == AlarmKind.Alarm) {
-                    FilledTonalButton(onClick = { onSnooze(alarm) }, shape = RoundedCornerShape(20.dp)) {
-                        Text("Odložiť o $snoozeMinutes min", fontSize = 18.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp))
+            Spacer(Modifier.weight(1f))
+            when (alarm.kind) {
+                AlarmKind.Alarm -> {
+                    BigRingButton("Odložiť o $snoozeMinutes min", RING, Color.Black) { onSnooze(alarm) }
+                    Spacer(Modifier.size(10.dp))
+                    HoldToStop(onStop = { onStop(alarm) })
+                }
+                AlarmKind.Timer -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BigRingButton("+1 min", Color(0xFF2C2C2E), Color.White, Modifier.weight(1f)) {
+                        Alarms.dismiss(alarm.id)
+                        Alarms.startTimer(60_000L)
                     }
+                    BigRingButton("Vypnúť", RING, Color.Black, Modifier.weight(2f)) { onStop(alarm) }
                 }
-                Button(
-                    onClick = { onStop(alarm) },
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RING, contentColor = Color.Black),
-                ) {
-                    Text(if (alarm.kind == AlarmKind.Reminder) "OK" else "Vypnúť", fontSize = 20.sp,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
-                }
+                AlarmKind.Reminder -> BigRingButton("OK", RING, Color.Black) { onStop(alarm) }
             }
         }
     }
 }
+
+@Composable
+private fun BigRingButton(text: String, color: Color, textColor: Color, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
+    Box(
+        modifier.height(76.dp).background(color, RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 26.sp, color = textColor) }
+}
+
+/** "Vypnúť" that has to be held for [HOLD_MS]; a bar fills while the finger is down. */
+@Composable
+private fun HoldToStop(onStop: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier
+            .fillMaxWidth(0.7f)
+            .height(58.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF2C2C2E))
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val run = scope.launch {
+                        progress.animateTo(1f, tween(HOLD_MS, easing = LinearEasing))
+                        onStop()
+                    }
+                    tryAwaitRelease()
+                    if (progress.value < 1f) {
+                        run.cancel()
+                        scope.launch { progress.animateTo(0f, tween(200)) }
+                    }
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).align(Alignment.CenterStart).background(Color(0xFF5A5A5E)))
+        Text(
+            if (progress.value > 0f) "Držte…" else "Vypnúť: podržte prst",
+            fontFamily = Outfit, fontSize = 20.sp, color = Color.White,
+        )
+    }
+}
+
+private const val HOLD_MS = 1500
 
 /** Small row on the clock face: running timers count down, alarms and reminders show their time. */
 @Composable
@@ -130,26 +189,26 @@ fun AlarmChips(pending: List<Alarm>, is24Hour: Boolean, modifier: Modifier = Mod
     if (pending.isEmpty()) return
     val now = rememberNow(everySecond = pending.any { it.kind == AlarmKind.Timer })
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        pending.take(3).forEach { alarm ->
+        pending.take(2).forEach { alarm ->
             Row(
                 Modifier
                     .background(Color(0xCC1C1C1E), RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     (if (alarm.id.endsWith("-snooze")) "Odložený" else alarm.label.ifBlank { alarm.kind.title }).take(18),
-                    fontFamily = Outfit, fontSize = 13.sp, color = FaceColors.secondary, maxLines = 1,
+                    fontFamily = Outfit, fontSize = 18.sp, color = Color(0xFFD0D0D4), maxLines = 1,
                 )
-                Spacer(Modifier.size(6.dp))
+                Spacer(Modifier.size(8.dp))
                 Text(
                     whenText(alarm, now, is24Hour),
-                    fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = RING,
+                    fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, color = RING,
                 )
             }
         }
-        if (pending.size > 3) {
-            Text("+${pending.size - 3}", fontFamily = Outfit, fontSize = 13.sp, color = FaceColors.secondary,
+        if (pending.size > 2) {
+            Text("+${pending.size - 2}", fontFamily = Outfit, fontSize = 18.sp, color = FaceColors.secondary,
                 modifier = Modifier.align(Alignment.CenterVertically))
         }
     }
