@@ -138,6 +138,12 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   alarm mode; that crash once killed the app mid-alarm and the alarm was lost. Any radio failure
   falls back to the `Ringer`: no sound within 20 s, or a 15 s gap. Tested 2026-12-22 (Wi-Fi off →
   ringtone after 20 s).
+- Fade-in (setting "Postupne zosilňovať"): starts at 5 % when sound actually begins (first
+  `isPlaying`), squared curve to 100 % over 60 s like the `Ringer`. Logged every 10 s
+  ("Alarm fade-in: N %").
+- **Silent alarm tests:** `adb shell cmd notification set_dnd none` (total silence) mutes the alarm
+  stream (`dumpsys audio` → STREAM_ALARM `Muted: true`); undo with `set_dnd off` and check it says
+  `Muted: false`. The alarm volume itself can't go below 1.
 
 ## Testing on the clock
 - See the screen: `adb exec-out screencap -p > shot.png` (screen pixels = 800×480).

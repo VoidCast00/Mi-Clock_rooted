@@ -9,7 +9,8 @@ The interface is in Slovak.
 - Clock faces with animations, switchable from a picker (menu → **Ciferníky**).
 - **Budíky:** alarms (one-time or repeating on chosen days, each with an on/off switch) and
   timers, all set by touch.
-- **Budiť rádiom** (Nastavenia): alarms play the last radio station at the alarm volume; if no
+- **Budiť rádiom** (Nastavenia): alarms play the last radio station at the alarm volume (rising
+  slowly from a whisper when "Postupne zosilňovať" is on); if no
   sound comes within 20 s (or the stream stops for 15 s), the normal alarm sound takes over.
 - **Ringing alarm:** the big button, a tap anywhere, or any button on the clock snoozes; switching
   it off needs "Vypnúť" held down for a moment, so a sleepy tap can't make anyone oversleep.

@@ -3,6 +3,7 @@ package local.smartclock.radio
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import androidx.media3.common.AudioAttributes
@@ -90,36 +91,51 @@ object Radio {
         player?.release()
         player = null
         asAlarm = false
+        fadeWanted = false
+        fadeStart = 0L
         _state.value = RadioState()
     }
 
     /** Playing as an alarm: on the alarm stream, so it follows the alarm volume, not the media volume. */
     private var asAlarm = false
 
-    /** Wakes with the last station, played as an alarm; [fadeIn] rises from quiet over a minute. */
+    /**
+     * Wakes with the last station, played as an alarm. With [fadeIn] it starts at a whisper once
+     * sound actually comes (not while the stream is still connecting) and rises over a minute,
+     * on the same curve as the alarm sound.
+     */
     fun playAsAlarm(fadeIn: Boolean) {
         stop()
         asAlarm = true
+        fadeWanted = fadeIn
         play(last)
-        if (fadeIn) {
-            fadeStep = 0
-            player?.volume = FADE_FROM
-            main.postDelayed(fade, FADE_STEP_MS)
-        }
+        if (fadeIn) player?.volume = FADE_FROM
     }
 
-    private var fadeStep = 0
+    private var fadeWanted = false
+    private var fadeStart = 0L
+    private var fadeSteps = 0
     private val fade = object : Runnable {
         override fun run() {
             val p = player ?: return
-            fadeStep++
-            val steps = (60_000L / FADE_STEP_MS).toInt()
-            p.volume = FADE_FROM + (1f - FADE_FROM) * (fadeStep.toFloat() / steps).coerceAtMost(1f)
-            if (fadeStep < steps) main.postDelayed(this, FADE_STEP_MS)
+            val t = ((SystemClock.elapsedRealtime() - fadeStart).toFloat() / FADE_MS).coerceIn(0f, 1f)
+            // Ears hear loudness roughly logarithmically: square the ramp so it doesn't jump early.
+            p.volume = FADE_FROM + (1f - FADE_FROM) * t * t
+            if (++fadeSteps % 20 == 0) Log.i(TAG, "Alarm fade-in: ${(p.volume * 100).toInt()} %")
+            if (t < 1f) main.postDelayed(this, 500) else Log.i(TAG, "Alarm fade-in done")
         }
     }
-    private const val FADE_FROM = 0.2f
-    private const val FADE_STEP_MS = 2_000L
+
+    private fun startFade() {
+        if (!fadeWanted || fadeStart != 0L) return
+        fadeStart = SystemClock.elapsedRealtime()
+        fadeSteps = 0
+        Log.i(TAG, "Alarm fade-in from ${(FADE_FROM * 100).toInt()} %")
+        main.post(fade)
+    }
+
+    private const val FADE_FROM = 0.05f
+    private const val FADE_MS = 60_000L
 
     fun toggle() = if (_state.value.on) stop() else play(last)
 
@@ -143,7 +159,10 @@ object Radio {
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) failures = 0
+            if (isPlaying) {
+                failures = 0
+                startFade()
+            }
             _state.value = _state.value.copy(playing = isPlaying, failed = if (isPlaying) false else _state.value.failed)
         }
 
