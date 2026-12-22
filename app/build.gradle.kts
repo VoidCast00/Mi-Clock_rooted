@@ -30,8 +30,8 @@ android {
         applicationId = "local.smartclock"
         minSdk = 33
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.11"
+        versionCode = 14
+        versionName = "1.12"
         // Where Nastavenia → Aktualizácie looks for new versions (GitHub Releases, see release.sh).
         buildConfigField("String", "UPDATE_REPO", "\"VoidCast00/Mi-Clock_rooted\"")
     }

@@ -70,6 +70,8 @@ data class AppSettings(
     val nightLightLevel: Int = 1,
     /** The paired desk lamp rises with the alarm's sunrise and comes on fully when it rings. */
     val lampWithAlarm: Boolean = true,
+    /** Alarms wake with the last radio station instead of the alarm sound (which is the fallback). */
+    val radioAlarm: Boolean = false,
 ) {
     fun save(prefs: SharedPreferences) = prefs.edit {
         putBoolean("use24h", use24Hour)
@@ -82,6 +84,7 @@ data class AppSettings(
         putBoolean("night_light", nightLight)
         putInt("night_light_level", nightLightLevel)
         putBoolean("lamp_with_alarm", lampWithAlarm)
+        putBoolean("radio_alarm", radioAlarm)
         putString("place_name", place.name)
         putString("place_region", place.region)
         putString("place_lat", place.latitude.toString())
@@ -111,6 +114,7 @@ data class AppSettings(
             nightLight = prefs.getBoolean("night_light", true),
             nightLightLevel = prefs.getInt("night_light_level", 1),
             lampWithAlarm = prefs.getBoolean("lamp_with_alarm", true),
+            radioAlarm = prefs.getBoolean("radio_alarm", false),
         )
     }
 }
@@ -147,6 +151,18 @@ fun SettingsScreen(
                             AppSettings.SNOOZE_CHOICES.map { "$it min" },
                             AppSettings.SNOOZE_CHOICES.indexOf(settings.snoozeMinutes),
                         ) { onChange(settings.copy(snoozeMinutes = AppSettings.SNOOZE_CHOICES[it])) }
+                    }
+                }
+                item {
+                    SettingRow(
+                        "radio", "Budiť rádiom",
+                        "${local.smartclock.radio.Radio.last.name}; keď nehrá, zazvoní budík",
+                    ) {
+                        Switch(
+                            checked = settings.radioAlarm,
+                            onCheckedChange = { onChange(settings.copy(radioAlarm = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                        )
                     }
                 }
                 item {

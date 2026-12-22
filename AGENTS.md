@@ -132,6 +132,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 - To release: raise `versionCode` and `versionName`, commit, push, then
   `./release.sh "one line shown on the clock"`.
 
+## Radio alarm
+- `MainActivity.wakeWithRadio`: `Radio.playAsAlarm` plays on `USAGE_ALARM` (alarm volume, not media
+  volume). ExoPlayer throws if `handleAudioFocus` is on for anything but media/game, so it's off in
+  alarm mode; that crash once killed the app mid-alarm and the alarm was lost. Any radio failure
+  falls back to the `Ringer`: no sound within 20 s, or a 15 s gap. Tested 2026-12-22 (Wi-Fi off →
+  ringtone after 20 s).
+
 ## Testing on the clock
 - See the screen: `adb exec-out screencap -p > shot.png` (screen pixels = 800×480).
   Tap: `adb shell input tap X Y`. Long-press: `adb shell input swipe X Y X Y 800`.

@@ -86,18 +86,51 @@ object Radio {
 
     fun stop() {
         main.removeCallbacks(retry)
+        main.removeCallbacks(fade)
         player?.release()
         player = null
+        asAlarm = false
         _state.value = RadioState()
     }
+
+    /** Playing as an alarm: on the alarm stream, so it follows the alarm volume, not the media volume. */
+    private var asAlarm = false
+
+    /** Wakes with the last station, played as an alarm; [fadeIn] rises from quiet over a minute. */
+    fun playAsAlarm(fadeIn: Boolean) {
+        stop()
+        asAlarm = true
+        play(last)
+        if (fadeIn) {
+            fadeStep = 0
+            player?.volume = FADE_FROM
+            main.postDelayed(fade, FADE_STEP_MS)
+        }
+    }
+
+    private var fadeStep = 0
+    private val fade = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            fadeStep++
+            val steps = (60_000L / FADE_STEP_MS).toInt()
+            p.volume = FADE_FROM + (1f - FADE_FROM) * (fadeStep.toFloat() / steps).coerceAtMost(1f)
+            if (fadeStep < steps) main.postDelayed(this, FADE_STEP_MS)
+        }
+    }
+    private const val FADE_FROM = 0.2f
+    private const val FADE_STEP_MS = 2_000L
 
     fun toggle() = if (_state.value.on) stop() else play(last)
 
     private fun start(station: Station) {
         val p = player ?: ExoPlayer.Builder(app)
             .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                /* handleAudioFocus = */ true,
+                AudioAttributes.Builder()
+                    .setUsage(if (asAlarm) C.USAGE_ALARM else C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                // ExoPlayer only handles focus for media (it throws for alarms); an alarm needs none.
+                /* handleAudioFocus = */ !asAlarm,
             )
             .build()
             .also { it.addListener(listener); player = it }

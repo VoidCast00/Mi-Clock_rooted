@@ -25,7 +25,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import local.smartclock.alarms.AlarmKind
 import local.smartclock.alarms.AlarmSettings
 import local.smartclock.alarms.Alarms
@@ -150,22 +152,62 @@ class MainActivity : ComponentActivity() {
             Alarms.ringing.collect { ringing ->
                 if (ringing.isNotEmpty()) screen = Screen.Clock
                 if (ringing.any { it.kind != AlarmKind.Reminder }) {
-                    if (!ringer.isRinging) {
+                    if (!ringer.isRinging && radioWatch == null) {
+                        val isAlarm = ringing.any { it.kind == AlarmKind.Alarm }
                         // The desk lamp comes on fully with a real alarm (after its sunrise, if any).
-                        if (settings.lampWithAlarm && ringing.any { it.kind == AlarmKind.Alarm }) {
+                        if (settings.lampWithAlarm && isAlarm) {
                             local.smartclock.lamp.Lamp.set(100, 4000)
                         }
-                        ringer.ring(fadeIn = settings.fadeIn && ringing.any { it.kind == AlarmKind.Alarm })
+                        if (settings.radioAlarm && isAlarm && ringing.none { it.kind == AlarmKind.Timer }) {
+                            wakeWithRadio()
+                        } else {
+                            ringer.ring(fadeIn = settings.fadeIn && isAlarm)
+                        }
                         autoSilence?.cancel()
                         autoSilence = launch { delay(AUTO_SILENCE_MS); Alarms.dismissAll() }
                     }
                 } else {
                     ringer.stop()
+                    radioWatch?.let {
+                        it.cancel()
+                        radioWatch = null
+                        local.smartclock.radio.Radio.stop()
+                    }
                     autoSilence?.cancel()
                 }
                 if (ringing.any { it.kind == AlarmKind.Reminder && it.id !in announced }) ringer.chime()
                 announced = ringing.map { it.id }.toSet()
             }
+        }
+    }
+
+    /** Watches the radio while it is the alarm; null when the radio isn't waking anyone. */
+    private var radioWatch: Job? = null
+
+    /**
+     * Wakes with the radio. The alarm sound takes over if no sound comes within 20 s (no
+     * Wi-Fi, stream down) or the stream drops for 15 s, so the radio can never mean no alarm.
+     */
+    private fun wakeWithRadio() {
+        val radio = local.smartclock.radio.Radio
+        // Whatever goes wrong with the radio, the alarm still rings.
+        if (runCatching { radio.playAsAlarm(fadeIn = settings.fadeIn) }.onFailure {
+                android.util.Log.e("Alarm", "Radio failed, ringing instead", it)
+            }.isFailure) {
+            runCatching { radio.stop() }
+            ringer.ring(fadeIn = false)
+            return
+        }
+        radioWatch = lifecycleScope.launch {
+            if (withTimeoutOrNull(RADIO_START_MS) { radio.state.first { it.playing } } != null) {
+                while (true) {
+                    radio.state.first { !it.playing }
+                    if (withTimeoutOrNull(RADIO_GAP_MS) { radio.state.first { it.playing } } == null) break
+                }
+            }
+            android.util.Log.i("Alarm", "Radio silent, ringing instead")
+            radio.stop()
+            ringer.ring(fadeIn = false)
         }
     }
 
@@ -244,6 +286,8 @@ class MainActivity : ComponentActivity() {
         /** Set on the intent when [local.smartclock.alarms.AlarmReceiver] brings the clock to the front. */
         const val EXTRA_RINGING = "ringing"
         private const val AUTO_SILENCE_MS = 10 * 60_000L
+        private const val RADIO_START_MS = 20_000L
+        private const val RADIO_GAP_MS = 15_000L
         private const val KEY_FACE = "face"
         private const val KEY_ANIMATED = "animated"
     }
