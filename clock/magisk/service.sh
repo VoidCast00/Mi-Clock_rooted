@@ -9,6 +9,22 @@
 # fails while the gateway's ARP entry is FAILED/INCOMPLETE (not even ARP gets out). A gateway that
 # just ignores pings doesn't count. Restart Wi-Fi after 2 stalled checks in a row, and back off if
 # restarts don't help. No hard-coded addresses, so it works on any network.
+# adb over Wi-Fi, so the clock can be looked after from a computer on the same home network
+# (adb connect <clock's address>:5555). Only private-network addresses (and the clock itself) may
+# reach port 5555, and adb still needs that computer's key to be accepted on the clock
+# (ro.adb.secure), so being on the Wi-Fi isn't enough to get in.
+for ipt in iptables ip6tables; do
+    $ipt -D INPUT -p tcp --dport 5555 -j DROP 2>/dev/null
+    $ipt -I INPUT -p tcp --dport 5555 -j DROP
+    $ipt -I INPUT -i lo -p tcp --dport 5555 -j ACCEPT
+done
+for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+    iptables -I INPUT -i wlan0 -s "$net" -p tcp --dport 5555 -j ACCEPT
+done
+setprop service.adb.tcp.port 5555
+stop adbd
+start adbd
+
 # Magisk runs this with busybox's applets first in PATH: always use the system's ip and ping.
 IP=/system/bin/ip
 PING=/system/bin/ping
