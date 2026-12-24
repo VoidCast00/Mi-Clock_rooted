@@ -81,7 +81,6 @@ data class AppSettings(
     fun tintAllowedAt(hour: Int): Boolean = !tintWindow || tintFrom == tintTo ||
         if (tintFrom < tintTo) hour in tintFrom until tintTo else hour >= tintFrom || hour < tintTo
 
-
     fun save(prefs: SharedPreferences) = prefs.edit {
         putBoolean("use24h", use24Hour)
         putInt("snooze_min", snoozeMinutes)
@@ -152,13 +151,7 @@ fun SettingsScreen(
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
             local.smartclock.ui.ScreenHeader("Nastavenia", onClose)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                item {
-                    SettingRow("schedule", "Čas") {
-                        Choices(listOf("24 h", "12 h"), if (settings.use24Hour) 0 else 1) {
-                            onChange(settings.copy(use24Hour = it == 0))
-                        }
-                    }
-                }
+                item { SectionHeader("Budík") }
                 item { AlarmVolumeRow(context, onTestAlarm) }
                 item {
                     SettingRow("snooze", "Odložiť budík o") {
@@ -197,18 +190,13 @@ fun SettingsScreen(
                         ) { onChange(settings.copy(sunriseMinutes = AppSettings.SUNRISE_CHOICES[it])) }
                     }
                 }
-                item {
-                    SettingRow("partly_cloudy_day", "Počasie na ciferníku") {
+                if (lampPaired) item {
+                    SettingRow("lightbulb", "Lampa pri budíku", "Lampa sa rozsvieti s východom slnka pred budíkom") {
                         Switch(
-                            checked = settings.showWeather,
-                            onCheckedChange = { onChange(settings.copy(showWeather = it)) },
+                            checked = settings.lampWithAlarm,
+                            onCheckedChange = { onChange(settings.copy(lampWithAlarm = it)) },
                             colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
                         )
-                    }
-                }
-                item {
-                    SettingRow("location_on", "Miesto pre počasie", settings.place.name) {
-                        TextButton(onClick = { searching = true }) { Text("Zmeniť", fontSize = 16.sp) }
                     }
                 }
                 item {
@@ -220,15 +208,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                if (lampPaired) item {
-                    SettingRow("lightbulb", "Lampa pri budíku", "Lampa sa rozsvieti s východom slnka pred budíkom") {
-                        Switch(
-                            checked = settings.lampWithAlarm,
-                            onCheckedChange = { onChange(settings.copy(lampWithAlarm = it)) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
-                        )
-                    }
-                }
+                item { SectionHeader("Noc") }
                 item {
                     SettingRow("light_mode", "Nočné svetlo", "V tme ťuknite na hodiny a rozsvietia sa teplým svetlom") {
                         Switch(
@@ -267,7 +247,36 @@ fun SettingsScreen(
                         HourStepper(settings.tintTo) { onChange(settings.copy(tintTo = it)) }
                     }
                 }
-                item { UpdateRow() }
+                item { SectionHeader("Počasie") }
+                item {
+                    SettingRow("partly_cloudy_day", "Počasie na ciferníku") {
+                        Switch(
+                            checked = settings.showWeather,
+                            onCheckedChange = { onChange(settings.copy(showWeather = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                        )
+                    }
+                }
+                item {
+                    SettingRow("location_on", "Miesto pre počasie", settings.place.name) {
+                        TextButton(onClick = { searching = true }) { Text("Zmeniť", fontSize = 16.sp) }
+                    }
+                }
+                item { SectionHeader("Hodiny a systém") }
+                item {
+                    SettingRow("schedule", "Čas") {
+                        Choices(listOf("24 h", "12 h"), if (settings.use24Hour) 0 else 1) {
+                            onChange(settings.copy(use24Hour = it == 0))
+                        }
+                    }
+                }
+                item {
+                    SettingRow("calendar_month", "Dátum, čas a časové pásmo") {
+                        TextButton(onClick = { context.openSystem(Settings.ACTION_DATE_SETTINGS) }) {
+                            Text("Otvoriť", fontSize = 16.sp)
+                        }
+                    }
+                }
                 item {
                     SettingRow("wifi", "Wi-Fi") {
                         TextButton(onClick = { context.openSystem(Settings.ACTION_WIFI_SETTINGS) }) {
@@ -275,21 +284,15 @@ fun SettingsScreen(
                         }
                     }
                 }
-                item {
-                    SettingRow("android", "Systém Android", "Všetky nastavenia zariadenia") {
-                        TextButton(onClick = { context.openSystem(Settings.ACTION_SETTINGS) }) {
-                            Text("Otvoriť", fontSize = 16.sp)
-                        }
-                    }
-                }
+                item { UpdateRow() }
                 item {
                     SettingRow("apps", "Aplikácie", "Ostatné aplikácie v hodinách") {
                         TextButton(onClick = onOpenApps) { Text("Otvoriť", fontSize = 16.sp) }
                     }
                 }
                 item {
-                    SettingRow("calendar_month", "Dátum, čas a časové pásmo") {
-                        TextButton(onClick = { context.openSystem(Settings.ACTION_DATE_SETTINGS) }) {
+                    SettingRow("android", "Systém Android", "Všetky nastavenia zariadenia") {
+                        TextButton(onClick = { context.openSystem(Settings.ACTION_SETTINGS) }) {
                             Text("Otvoriť", fontSize = 16.sp)
                         }
                     }
@@ -303,6 +306,15 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+/** A group title in the settings list ("Budík", "Noc", …). */
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        title, fontSize = 15.sp, color = ACCENT,
+        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 0.dp),
+    )
 }
 
 @Composable
