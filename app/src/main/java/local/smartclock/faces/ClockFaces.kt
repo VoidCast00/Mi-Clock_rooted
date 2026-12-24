@@ -7,6 +7,8 @@ object ClockFaces {
         ClassicFace,
         FlipFace,
         AnalogFace,
+        WordsFace,
+        CalendarFace,
         SkyFace,
         WeatherFace,
         PhotoFace,

@@ -19,6 +19,11 @@ The interface is in Slovak.
   rings; no lock screen. Pressing the middle button while an alarm rings snoozes it.
 - **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation), a new
   one every minute.
+- **Kalendár** face: a page of a Slovak tear-off calendar (month, day, weekday, today's name day
+  or holiday; Sundays and holidays in red) next to the time, plus who has a name day tomorrow. The
+  page goes dark at night and tears off at midnight.
+- **Slovné** face: the time in Slovak words, as people say it ("Je skoro štvrť na deväť", "Je pol
+  ôsmej", "Je po polnoci"), with the part of the day, the date and the exact time in a corner.
 - **Počasie** face: the sky outside, animated: sun, the real phase of the moon and stars, drifting
   clouds, rain, snow, fog or a thunderstorm (Open-Meteo, free, no key).
 - **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
