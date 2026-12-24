@@ -14,7 +14,8 @@ object ClockFaces {
         PhotoFace,
     )
 
-    val default: ClockFace get() = all.first()
+    /** Until a face is picked: the weather outside, the most useful look on a bedside table. */
+    val default: ClockFace get() = WeatherFace
 
     /** The face with this id, or [default] if it no longer exists. */
     fun byId(id: String?): ClockFace = all.firstOrNull { it.id == id } ?: default
