@@ -72,7 +72,16 @@ data class AppSettings(
     val lampWithAlarm: Boolean = true,
     /** Alarms wake with the last radio station instead of the alarm sound (which is the fallback). */
     val radioAlarm: Boolean = false,
+    /** The red night mode only between [tintFrom] and [tintTo] (whole hours, may wrap past midnight). */
+    val tintWindow: Boolean = false,
+    val tintFrom: Int = 21,
+    val tintTo: Int = 5,
 ) {
+    /** Whether the red night mode may come on at this hour (it still needs a dark room). */
+    fun tintAllowedAt(hour: Int): Boolean = !tintWindow || tintFrom == tintTo ||
+        if (tintFrom < tintTo) hour in tintFrom until tintTo else hour >= tintFrom || hour < tintTo
+
+
     fun save(prefs: SharedPreferences) = prefs.edit {
         putBoolean("use24h", use24Hour)
         putInt("snooze_min", snoozeMinutes)
@@ -85,6 +94,9 @@ data class AppSettings(
         putInt("night_light_level", nightLightLevel)
         putBoolean("lamp_with_alarm", lampWithAlarm)
         putBoolean("radio_alarm", radioAlarm)
+        putBoolean("tint_window", tintWindow)
+        putInt("tint_from", tintFrom)
+        putInt("tint_to", tintTo)
         putString("place_name", place.name)
         putString("place_region", place.region)
         putString("place_lat", place.latitude.toString())
@@ -115,6 +127,9 @@ data class AppSettings(
             nightLightLevel = prefs.getInt("night_light_level", 1),
             lampWithAlarm = prefs.getBoolean("lamp_with_alarm", true),
             radioAlarm = prefs.getBoolean("radio_alarm", false),
+            tintWindow = prefs.getBoolean("tint_window", false),
+            tintFrom = prefs.getInt("tint_from", 21).mod(24),
+            tintTo = prefs.getInt("tint_to", 5).mod(24),
         )
     }
 }
@@ -232,6 +247,26 @@ fun SettingsScreen(
                         )
                     }
                 }
+                if (settings.nightTint) item {
+                    SettingRow(
+                        "schedule", "Len v určitom čase",
+                        if (settings.tintWindow) "Mimo tohto času zostane obrazovka normálna aj v tme"
+                        else "Teraz vždy, keď je v izbe tma",
+                    ) {
+                        Switch(
+                            checked = settings.tintWindow,
+                            onCheckedChange = { onChange(settings.copy(tintWindow = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                        )
+                    }
+                }
+                if (settings.nightTint && settings.tintWindow) item {
+                    SettingRow("bedtime", "Od – do") {
+                        HourStepper(settings.tintFrom) { onChange(settings.copy(tintFrom = it)) }
+                        Text("–", fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(horizontal = 8.dp))
+                        HourStepper(settings.tintTo) { onChange(settings.copy(tintTo = it)) }
+                    }
+                }
                 item { UpdateRow() }
                 item {
                     SettingRow("wifi", "Wi-Fi") {
@@ -291,6 +326,17 @@ private fun AlarmVolumeRow(context: Context, onTest: () -> Unit) {
         Spacer(Modifier.width(6.dp))
         TextButton(onClick = onTest) { Text("Vyskúšať", fontSize = 16.sp) }
     }
+}
+
+/** An hour with − and + (wraps around midnight), e.g. "21:00". */
+@Composable
+private fun HourStepper(hour: Int, onChange: (Int) -> Unit) {
+    VolumeStep("remove") { onChange((hour + 23) % 24) }
+    Text(
+        "$hour:00", fontSize = 20.sp, color = Color.White, textAlign = TextAlign.Center,
+        modifier = Modifier.width(64.dp),
+    )
+    VolumeStep("add") { onChange((hour + 1) % 24) }
 }
 
 @Composable

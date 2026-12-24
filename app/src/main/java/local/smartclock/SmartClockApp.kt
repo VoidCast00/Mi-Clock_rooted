@@ -81,7 +81,7 @@ fun SmartClockApp(
             val p = (lampStep ?: return@LaunchedEffect) / 20f
             local.smartclock.lamp.Lamp.set((p * p * 100).toInt().coerceAtLeast(1), (2700 + p * 1300).toInt())
         }
-        val nightAmount by animateFloatAsState(if (light.night && settings.nightTint && sunrise == null && screen != Screen.Morning && screen != Screen.NightLight) 1f else 0f, state.motion(tween(1500)), label = "night")
+        val nightAmount by animateFloatAsState(if (light.night && settings.nightTint && settings.tintAllowedAt(now.hour) && sunrise == null && screen != Screen.Morning && screen != Screen.NightLight) 1f else 0f, state.motion(tween(1500)), label = "night")
 
         BoxWithConstraints(
             Modifier
