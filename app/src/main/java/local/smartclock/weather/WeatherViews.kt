@@ -33,31 +33,33 @@ fun degrees(t: Double): String = "${t.roundToInt().let { if (it == 0) 0 else it 
 fun WeatherBar(weather: Weather, now: ZonedDateTime, modifier: Modifier = Modifier) {
     val evening = now.hour >= 18 && weather.tomorrow != null
     val day = if (evening) weather.tomorrow!! else weather.today
+    // Big enough to read from bed without glasses; the lighter grey (not FaceColors.secondary) for contrast.
+    val soft = Color(0xFFC7C7CC)
     Row(
         modifier
             .background(Color(0xCC1C1C1E), RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(describe(weather.code, weather.isDay).second, fontFamily = MaterialSymbols, fontSize = 22.sp, color = FaceColors.primary)
+        Text(describe(weather.code, weather.isDay).second, fontFamily = MaterialSymbols, fontSize = 30.sp, color = FaceColors.primary)
         Spacer(Modifier.width(6.dp))
-        Text(degrees(weather.temperature), fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 19.sp, color = FaceColors.primary)
-        Spacer(Modifier.width(14.dp))
+        Text(degrees(weather.temperature), fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = FaceColors.primary)
+        Spacer(Modifier.width(12.dp))
         if (evening) {
-            Text("zajtra", fontFamily = Outfit, fontSize = 15.sp, color = FaceColors.secondary)
-            Spacer(Modifier.width(6.dp))
-            Text(describe(day.code).second, fontFamily = MaterialSymbols, fontSize = 18.sp, color = FaceColors.secondary)
+            Text("zajtra", fontFamily = Outfit, fontSize = 20.sp, color = soft)
+            Spacer(Modifier.width(5.dp))
+            Text(describe(day.code).second, fontFamily = MaterialSymbols, fontSize = 24.sp, color = soft)
             Spacer(Modifier.width(4.dp))
         }
         Text(
             "${degrees(day.max)} / ${degrees(day.min)}",
-            fontFamily = Outfit, fontSize = 16.sp, color = FaceColors.secondary,
+            fontFamily = Outfit, fontSize = 21.sp, color = soft,
         )
         val rain = day.rainChance
         if (rain != null && rain >= 20) {
             Spacer(Modifier.width(12.dp))
-            Text("water_drop", fontFamily = MaterialSymbols, fontSize = 16.sp, color = RAIN)
-            Text("$rain %", fontFamily = Outfit, fontSize = 16.sp, color = RAIN)
+            Text("water_drop", fontFamily = MaterialSymbols, fontSize = 21.sp, color = RAIN)
+            Text("$rain %", fontFamily = Outfit, fontSize = 21.sp, color = RAIN)
         }
     }
 }
