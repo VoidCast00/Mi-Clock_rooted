@@ -57,9 +57,6 @@ data class AppSettings(
     val use24Hour: Boolean = true,
     val snoozeMinutes: Int = 9,
     val nightTint: Boolean = true,
-    val fadeIn: Boolean = true,
-    /** Minutes of sunrise on the screen before an alarm; 0 = off. */
-    val sunriseMinutes: Int = 20,
     val showWeather: Boolean = true,
     val place: Place = Place.DEFAULT,
     /** After an alarm is switched off: greeting and the day's weather. */
@@ -68,10 +65,6 @@ data class AppSettings(
     val nightLight: Boolean = true,
     /** Night light brightness, 0..2. */
     val nightLightLevel: Int = 1,
-    /** The paired desk lamp rises with the alarm's sunrise and comes on fully when it rings. */
-    val lampWithAlarm: Boolean = true,
-    /** Alarms wake with the last radio station instead of the alarm sound (which is the fallback). */
-    val radioAlarm: Boolean = false,
     /** The red night mode only between [tintFrom] and [tintTo] (whole hours, may wrap past midnight). */
     val tintWindow: Boolean = false,
     val tintFrom: Int = 21,
@@ -85,14 +78,10 @@ data class AppSettings(
         putBoolean("use24h", use24Hour)
         putInt("snooze_min", snoozeMinutes)
         putBoolean("night_tint", nightTint)
-        putBoolean("fade_in", fadeIn)
-        putInt("sunrise_min", sunriseMinutes)
         putBoolean("show_weather", showWeather)
         putBoolean("morning_screen", morningScreen)
         putBoolean("night_light", nightLight)
         putInt("night_light_level", nightLightLevel)
-        putBoolean("lamp_with_alarm", lampWithAlarm)
-        putBoolean("radio_alarm", radioAlarm)
         putBoolean("tint_window", tintWindow)
         putInt("tint_from", tintFrom)
         putInt("tint_to", tintTo)
@@ -104,14 +93,11 @@ data class AppSettings(
 
     companion object {
         val SNOOZE_CHOICES = listOf(5, 9, 10, 15)
-        val SUNRISE_CHOICES = listOf(0, 10, 20, 30)
 
         fun load(prefs: SharedPreferences) = AppSettings(
             use24Hour = prefs.getBoolean("use24h", true),
             snoozeMinutes = prefs.getInt("snooze_min", 9),
             nightTint = prefs.getBoolean("night_tint", true),
-            fadeIn = prefs.getBoolean("fade_in", true),
-            sunriseMinutes = prefs.getInt("sunrise_min", 20),
             showWeather = prefs.getBoolean("show_weather", true),
             place = prefs.getString("place_name", null)?.let { name ->
                 Place(
@@ -124,8 +110,6 @@ data class AppSettings(
             morningScreen = prefs.getBoolean("morning_screen", true),
             nightLight = prefs.getBoolean("night_light", true),
             nightLightLevel = prefs.getInt("night_light_level", 1),
-            lampWithAlarm = prefs.getBoolean("lamp_with_alarm", true),
-            radioAlarm = prefs.getBoolean("radio_alarm", false),
             tintWindow = prefs.getBoolean("tint_window", false),
             tintFrom = prefs.getInt("tint_from", 21).mod(24),
             tintTo = prefs.getInt("tint_to", 5).mod(24),
@@ -144,7 +128,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var searching by remember { mutableStateOf(false) }
-    val lampPaired = local.smartclock.lamp.Lamp.state.collectAsState().value.configured
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0C0C0E))
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
@@ -153,6 +136,12 @@ fun SettingsScreen(
             local.smartclock.ui.ScreenHeader("Nastavenia", onClose)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 item { SectionHeader("Budík") }
+                item {
+                    Text(
+                        "Zvuk, východ slnka a lampu nastavíte pri každom budíku zvlášť (Budíky → budík → Ako zobudiť).",
+                        fontSize = 14.sp, color = Color(0xFFB4B4BA), modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                }
                 item { AlarmVolumeRow(context, onTestAlarm) }
                 item {
                     SettingRow("snooze", "Odložiť budík o") {
@@ -160,44 +149,6 @@ fun SettingsScreen(
                             AppSettings.SNOOZE_CHOICES.map { "$it min" },
                             AppSettings.SNOOZE_CHOICES.indexOf(settings.snoozeMinutes),
                         ) { onChange(settings.copy(snoozeMinutes = AppSettings.SNOOZE_CHOICES[it])) }
-                    }
-                }
-                item {
-                    SettingRow(
-                        "radio", "Budiť rádiom",
-                        "${local.smartclock.radio.Radio.last.name}; keď nehrá, zazvoní budík",
-                    ) {
-                        Switch(
-                            checked = settings.radioAlarm,
-                            onCheckedChange = { onChange(settings.copy(radioAlarm = it)) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
-                        )
-                    }
-                }
-                item {
-                    SettingRow("trending_up", "Postupne zosilňovať", "Budík začne potichu a za minútu je naplno") {
-                        Switch(
-                            checked = settings.fadeIn,
-                            onCheckedChange = { onChange(settings.copy(fadeIn = it)) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
-                        )
-                    }
-                }
-                item {
-                    SettingRow("wb_twilight", "Východ slnka", "Pred budíkom sa obrazovka rozjasní") {
-                        Choices(
-                            AppSettings.SUNRISE_CHOICES.map { if (it == 0) "Vyp." else "$it min" },
-                            AppSettings.SUNRISE_CHOICES.indexOf(settings.sunriseMinutes),
-                        ) { onChange(settings.copy(sunriseMinutes = AppSettings.SUNRISE_CHOICES[it])) }
-                    }
-                }
-                if (lampPaired) item {
-                    SettingRow("lightbulb", "Lampa pri budíku", "Lampa sa rozsvieti s východom slnka pred budíkom") {
-                        Switch(
-                            checked = settings.lampWithAlarm,
-                            onCheckedChange = { onChange(settings.copy(lampWithAlarm = it)) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
-                        )
                     }
                 }
                 item {

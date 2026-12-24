@@ -196,9 +196,9 @@ object Alarms {
             app, 2, Intent(app, AlarmReceiver::class.java).setAction(ACTION_SUNRISE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val minutes = app.getSharedPreferences("smartclock", Context.MODE_PRIVATE).getInt("sunrise_min", 20)
-        val start = nextSunriseAlarm(_pending.value)?.at?.minus(minutes * 60_000L)
-        if (minutes <= 0 || start == null || start <= System.currentTimeMillis()) manager.cancel(wake)
+        AlarmSettings.init(app) // may run in a receiver, before the app has loaded the alarms
+        val start = nextSunrise(_pending.value)?.let { (alarm, minutes) -> alarm.at - minutes * 60_000L }
+        if (start == null || start <= System.currentTimeMillis()) manager.cancel(wake)
         else manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, start, wake)
     }
 

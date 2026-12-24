@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import local.smartclock.alarms.AlarmKind
 import local.smartclock.alarms.AlarmSettings
+import local.smartclock.alarms.AlarmSounds
 import local.smartclock.alarms.Alarms
 import local.smartclock.alarms.Ringer
 import local.smartclock.weather.WeatherRepository
@@ -154,15 +155,20 @@ class MainActivity : ComponentActivity() {
                 if (ringing.isNotEmpty()) screen = Screen.Clock
                 if (ringing.any { it.kind != AlarmKind.Reminder }) {
                     if (!ringer.isRinging && radioWatch == null) {
-                        val isAlarm = ringing.any { it.kind == AlarmKind.Alarm }
+                        // Each alarm has its own sound, fade-in and lamp (set in its editor).
+                        val alarm = ringing.firstOrNull { it.kind == AlarmKind.Alarm }
+                        val setting = alarm?.let { AlarmSettings.forAlarm(it.id) }
+                        val sound = setting?.sound ?: AlarmSounds.SYSTEM
+                        val fadeIn = alarm != null && (setting?.fadeIn ?: true)
                         // The desk lamp comes on fully with a real alarm (after its sunrise, if any).
-                        if (settings.lampWithAlarm && isAlarm) {
+                        if (alarm != null && (setting?.lamp ?: true)) {
                             local.smartclock.lamp.Lamp.set(100, 4000)
                         }
-                        if (settings.radioAlarm && isAlarm && ringing.none { it.kind == AlarmKind.Timer }) {
-                            wakeWithRadio()
+                        val station = if (alarm != null) AlarmSounds.station(sound) else null
+                        if (station != null && ringing.none { it.kind == AlarmKind.Timer }) {
+                            wakeWithRadio(station, fadeIn)
                         } else {
-                            ringer.ring(fadeIn = settings.fadeIn && isAlarm)
+                            ringer.ring(fadeIn = fadeIn, sound = if (alarm != null) sound else AlarmSounds.SYSTEM)
                         }
                         autoSilence?.cancel()
                         autoSilence = launch { delay(AUTO_SILENCE_MS); Alarms.dismissAll() }
@@ -189,10 +195,10 @@ class MainActivity : ComponentActivity() {
      * Wakes with the radio. The alarm sound takes over if no sound comes within 20 s (no
      * Wi-Fi, stream down) or the stream drops for 15 s, so the radio can never mean no alarm.
      */
-    private fun wakeWithRadio() {
+    private fun wakeWithRadio(station: local.smartclock.radio.Station, fadeIn: Boolean) {
         val radio = local.smartclock.radio.Radio
         // Whatever goes wrong with the radio, the alarm still rings.
-        if (runCatching { radio.playAsAlarm(fadeIn = settings.fadeIn) }.onFailure {
+        if (runCatching { radio.playAsAlarm(fadeIn = fadeIn, station = station) }.onFailure {
                 android.util.Log.e("Alarm", "Radio failed, ringing instead", it)
             }.isFailure) {
             runCatching { radio.stop() }

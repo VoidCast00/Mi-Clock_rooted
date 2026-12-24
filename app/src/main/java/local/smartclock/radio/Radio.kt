@@ -100,15 +100,15 @@ object Radio {
     private var asAlarm = false
 
     /**
-     * Wakes with the last station, played as an alarm. With [fadeIn] it starts at a whisper once
+     * Wakes with [station] (by default the last one), played as an alarm. With [fadeIn] it starts at a whisper once
      * sound actually comes (not while the stream is still connecting) and rises over a minute,
      * on the same curve as the alarm sound.
      */
-    fun playAsAlarm(fadeIn: Boolean) {
+    fun playAsAlarm(fadeIn: Boolean, station: Station = last) {
         stop()
         asAlarm = true
         fadeWanted = fadeIn
-        play(last)
+        play(station)
         if (fadeIn) player?.volume = FADE_FROM
     }
 

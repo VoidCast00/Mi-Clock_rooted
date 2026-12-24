@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -158,7 +159,7 @@ private fun AlarmList(
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(
-                        listOfNotNull(setting.label.ifBlank { null }, repeatText(setting.days) ?: "jednorazovo").joinToString(" · ")
+                        listOfNotNull(setting.label.ifBlank { null }, repeatText(setting.days) ?: "jednorazovo", AlarmSounds.name(setting.sound)).joinToString(" · ")
                             .replaceFirstChar { it.titlecase() },
                         fontSize = 17.sp, color = Color(0xFFC8C8CE), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -198,8 +199,15 @@ private fun AlarmEditor(
     var hour by remember { mutableIntStateOf(setting.hour) }
     var minute by remember { mutableIntStateOf(setting.minute) }
     var days by remember { mutableStateOf(setting.days) }
+    var sound by remember { mutableStateOf(setting.sound) }
+    var fadeIn by remember { mutableStateOf(setting.fadeIn) }
+    var sunrise by remember { mutableIntStateOf(setting.sunrise) }
+    var lamp by remember { mutableStateOf(setting.lamp) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val edited = setting.copy(hour = hour, minute = minute, days = days)
+    var wakeTab by remember { mutableStateOf(false) }
+    var pickingSound by remember { mutableStateOf(false) }
+    val lampPaired = local.smartclock.lamp.Lamp.state.collectAsState().value.configured
+    val edited = setting.copy(hour = hour, minute = minute, days = days, sound = sound, fadeIn = fadeIn, sunrise = sunrise, lamp = lamp)
     val now = rememberNow(everySecond = false)
 
     Box(
@@ -224,40 +232,93 @@ private fun AlarmEditor(
                 )
             }
             Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp)) {
-                Text(if (isNew) "Nový budík" else "Upraviť budík", fontSize = 22.sp, color = Color.White)
-                Spacer(Modifier.height(8.dp))
-                Text("Opakovať", fontSize = 16.sp, color = Color(0xFFB4B4BA))
-                Spacer(Modifier.height(6.dp))
-                // Quick choices first, then single days.
+                // Two pages: when it rings, and how it wakes (sound, sunrise, lamp).
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Jednorazovo" to emptySet(), "Pracovné dni" to (1..5).toSet(), "Každý deň" to (1..7).toSet()).forEach { (name, set) ->
-                        val on = days == set
+                    listOf("Kedy" to false, "Ako zobudiť" to true).forEach { (name, isWake) ->
+                        val on = wakeTab == isWake
                         Box(
                             Modifier.weight(1f).height(44.dp)
-                                .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
-                                .clickable { days = set },
+                                .background(if (on) Color.White else CARD, RoundedCornerShape(50))
+                                .clickable { wakeTab = isWake },
                             contentAlignment = Alignment.Center,
-                        ) { Text(name, fontSize = 15.sp, color = if (on) Color.Black else Color.White, maxLines = 1) }
+                        ) { Text(name, fontSize = 17.sp, color = if (on) Color.Black else Color.White) }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    DAY_SHORT.forEachIndexed { i, name ->
-                        val day = i + 1
-                        val on = day in days
-                        Box(
-                            Modifier
-                                .weight(1f).height(44.dp)
-                                .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
-                                .clickable { days = if (on) days - day else days + day },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(name, fontSize = 16.sp, color = if (on) Color.Black else Color.White)
+                Spacer(Modifier.height(10.dp))
+                if (!wakeTab) {
+                    Text("Opakovať", fontSize = 16.sp, color = Color(0xFFB4B4BA))
+                    Spacer(Modifier.height(6.dp))
+                    // Quick choices first, then single days.
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Jednorazovo" to emptySet(), "Pracovné dni" to (1..5).toSet(), "Každý deň" to (1..7).toSet()).forEach { (name, set) ->
+                            val on = days == set
+                            Box(
+                                Modifier.weight(1f).height(44.dp)
+                                    .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
+                                    .clickable { days = set },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(name, fontSize = 15.sp, color = if (on) Color.Black else Color.White, maxLines = 1) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        DAY_SHORT.forEachIndexed { i, name ->
+                            val day = i + 1
+                            val on = day in days
+                            Box(
+                                Modifier
+                                    .weight(1f).height(44.dp)
+                                    .background(if (on) ACCENT else CARD, RoundedCornerShape(12.dp))
+                                    .clickable { days = if (on) days - day else days + day },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(name, fontSize = 16.sp, color = if (on) Color.Black else Color.White)
+                            }
+                        }
+                    }
+                } else {
+                    WakeRow(
+                        if (AlarmSounds.station(sound) != null) "radio" else "music_note",
+                        AlarmSounds.name(sound),
+                        if (fadeIn) "Začne potichu, za minútu naplno" else "Hneď naplno",
+                        onClick = { pickingSound = true },
+                    ) { local.smartclock.ui.Symbol("chevron_right", 28.dp, Color.White) }
+                    Spacer(Modifier.height(6.dp))
+                    // The title on its own line: next to four choices it wouldn't fit.
+                    Column(
+                        Modifier.fillMaxWidth().background(CARD, RoundedCornerShape(14.dp))
+                            .padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            local.smartclock.ui.Symbol("wb_twilight", 24.dp, local.smartclock.ui.Palette.muted)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Východ slnka pred budíkom", fontSize = 17.sp, color = Color.White)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AlarmSetting.SUNRISE_CHOICES.forEach { m ->
+                                val on = m == sunrise
+                                Box(
+                                    Modifier.weight(1f).height(40.dp)
+                                        .background(if (on) ACCENT else Color(0xFF2C2C2E), RoundedCornerShape(50))
+                                        .clickable { sunrise = m },
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(if (m == 0) "Vypnutý" else "$m min", fontSize = 15.sp, color = if (on) Color.Black else Color.White) }
+                            }
+                        }
+                    }
+                    if (lampPaired) {
+                        Spacer(Modifier.height(6.dp))
+                        WakeRow("lightbulb", "Lampa", if (!lamp) "Zostane vypnutá" else if (sunrise > 0) "Rozsvieti sa s východom slnka" else "Rozsvieti sa, keď zazvoní") {
+                            Switch(
+                                checked = lamp, onCheckedChange = { lamp = it },
+                                colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                            )
                         }
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (!isNew && isOn && setting.days.isNotEmpty()) {
+                if (!wakeTab && !isNew && isOn && setting.days.isNotEmpty()) {
                     FilledTonalButton(onClick = { onSkip(setting) }, shape = RoundedCornerShape(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                         Text("Preskočiť najbližšie zvonenie", fontSize = 16.sp)
                     }
@@ -290,6 +351,98 @@ private fun AlarmEditor(
                 }
             }
         }
+    }
+    if (pickingSound) {
+        SoundPicker(sound, fadeIn, onSound = { sound = it }, onFadeIn = { fadeIn = it }, onDone = { pickingSound = false })
+    }
+}
+
+/** One option on the "Ako zobudiť" page. */
+@Composable
+private fun WakeRow(icon: String, title: String, subtitle: String?, onClick: (() -> Unit)? = null, control: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(58.dp).background(CARD, RoundedCornerShape(14.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        local.smartclock.ui.Symbol(icon, 24.dp, local.smartclock.ui.Palette.muted)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 17.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = Color(0xFFB4B4BA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        control()
+    }
+}
+
+/**
+ * The alarm's sound: the clock's calm tones (a tap plays a few seconds at the alarm volume) or a
+ * radio station, and whether it starts quietly.
+ */
+@Composable
+private fun SoundPicker(sound: String, fadeIn: Boolean, onSound: (String) -> Unit, onFadeIn: (Boolean) -> Unit, onDone: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val previewer = remember { Ringer(context) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { previewer.stop() } }
+    Box(
+        Modifier.fillMaxSize().background(PANEL)
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            local.smartclock.ui.ScreenHeader("Zvuk budíka", { previewer.stop(); onDone() })
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).padding(top = 6.dp),
+            ) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text("Pokojné tóny · ťuknutím si ich vypočujete", fontSize = 15.sp, color = ACCENT)
+                }
+                items(AlarmSounds.TONES.size) { i ->
+                    val tone = AlarmSounds.TONES[i]
+                    SoundChip(tone.name, "music_note", tone.id == sound) { onSound(tone.id); previewer.preview(tone.id) }
+                }
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text("Rádio · keď nehrá (bez internetu), zazvoní budík", fontSize = 15.sp, color = ACCENT, modifier = Modifier.padding(top = 6.dp))
+                }
+                items(local.smartclock.radio.STATIONS.size) { i ->
+                    val station = local.smartclock.radio.STATIONS[i]
+                    val id = AlarmSounds.radio(station)
+                    SoundChip(station.label, "radio", AlarmSounds.station(sound)?.id == station.id) { previewer.stop(); onSound(id) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Postupne zosilňovať", fontSize = 17.sp, color = Color.White)
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = fadeIn, onCheckedChange = onFadeIn,
+                    colors = SwitchDefaults.colors(checkedTrackColor = ACCENT, checkedThumbColor = Color.White),
+                )
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = { previewer.stop(); onDone() },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ACCENT, contentColor = Color.Black),
+                ) { Text("Hotovo", fontSize = 17.sp, modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoundChip(name: String, icon: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(52.dp)
+            .background(if (selected) ACCENT else CARD, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        local.smartclock.ui.Symbol(icon, 22.dp, if (selected) Color.Black else local.smartclock.ui.Palette.muted)
+        Spacer(Modifier.width(8.dp))
+        Text(name, fontSize = 16.sp, color = if (selected) Color.Black else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

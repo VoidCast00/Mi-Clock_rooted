@@ -31,13 +31,13 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * How far the sunrise before the next alarm has got: null outside the [minutes] before it,
+ * How far the sunrise before the next alarm has got: null outside that alarm's sunrise minutes,
  * otherwise 0 (just started) to 1 (the alarm rings now).
  */
 @Composable
-fun rememberSunriseProgress(pending: List<Alarm>, minutes: Int): Float? {
-    if (minutes <= 0) return null
-    val next = nextSunriseAlarm(pending)?.at ?: return null
+fun rememberSunriseProgress(pending: List<Alarm>): Float? {
+    val (alarm, minutes) = nextSunrise(pending) ?: return null
+    val next = alarm.at
     val window = minutes * 60_000L
     // The minute tick notices the start; while it runs, an update every 2 s is plenty.
     val minuteTick = rememberNow(everySecond = false).toInstant().toEpochMilli()
@@ -53,9 +53,14 @@ fun rememberSunriseProgress(pending: List<Alarm>, minutes: Int): Float? {
     return if (active) 1f - left.toFloat() / window else null
 }
 
-/** The alarm a sunrise leads up to: the next real alarm, not a snoozed one (no second dawn). */
-fun nextSunriseAlarm(pending: List<Alarm>): Alarm? =
-    pending.filter { it.kind == AlarmKind.Alarm && !it.id.endsWith("-snooze") }.minByOrNull { it.at }
+/**
+ * The next alarm with a sunrise and its length in minutes: a real alarm, not a snoozed one (no
+ * second dawn), whose own setting has a sunrise. The one whose dawn starts first wins.
+ */
+fun nextSunrise(pending: List<Alarm>): Pair<Alarm, Int>? =
+    pending.filter { it.kind == AlarmKind.Alarm && !it.id.endsWith("-snooze") }
+        .mapNotNull { a -> AlarmSettings.forAlarm(a.id)?.sunrise?.takeIf { it > 0 }?.let { a to it } }
+        .minByOrNull { (a, minutes) -> a.at - minutes * 60_000L }
 
 private val SKY_TOP = listOf(Color(0xFF000000), Color(0xFF2A0E12), Color(0xFF8A4A3A), Color(0xFFF2C79B))
 private val SKY_LOW = listOf(Color(0xFF0A0000), Color(0xFF6A1A08), Color(0xFFE0702A), Color(0xFFFFE2B0))

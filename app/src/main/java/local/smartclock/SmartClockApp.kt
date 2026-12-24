@@ -74,9 +74,13 @@ fun SmartClockApp(
         val now = rememberNow(everySecond = face.tick == Tick.Second || screen == Screen.Faces)
         val is24Hour = settings.use24Hour
         val state = FaceState(now, is24Hour, light.night, animated)
-        val sunrise = rememberSunriseProgress(pendingAlarms, settings.sunriseMinutes)
+        val sunrise = rememberSunriseProgress(pendingAlarms)
+        val sunriseAlarm = local.smartclock.alarms.nextSunrise(pendingAlarms)?.first
         // The desk lamp follows the sunrise: from a glimmer of warm light to bright, in 20 steps.
-        val lampStep = sunrise?.let { (it * 20).toInt() }?.takeIf { settings.lampWithAlarm && lamp.configured && ringing.isEmpty() }
+        val lampStep = sunrise?.let { (it * 20).toInt() }?.takeIf {
+            lamp.configured && ringing.isEmpty() &&
+                sunriseAlarm?.let { a -> local.smartclock.alarms.AlarmSettings.forAlarm(a.id)?.lamp } == true
+        }
         androidx.compose.runtime.LaunchedEffect(lampStep) {
             val p = (lampStep ?: return@LaunchedEffect) / 20f
             local.smartclock.lamp.Lamp.set((p * p * 100).toInt().coerceAtLeast(1), (2700 + p * 1300).toInt())
@@ -124,7 +128,7 @@ fun SmartClockApp(
             if (sunrise != null && ringing.isEmpty()) {
                 SunriseScreen(
                     progress = sunrise,
-                    nextAlarmAt = local.smartclock.alarms.nextSunriseAlarm(pendingAlarms)?.at,
+                    nextAlarmAt = sunriseAlarm?.at,
                     is24Hour = is24Hour,
                 )
             }
