@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import local.smartclock.faces.common.FaceColors
 import local.smartclock.faces.common.Outfit
+import local.smartclock.photos.FramedPhoto
 import local.smartclock.photos.Photos
 import local.smartclock.ui.Symbol
 
@@ -87,9 +88,10 @@ val PhotoFace = ClockFace(
         } else {
             Crossfade(shown, animationSpec = state.motion(tween(1500)), label = "photo") { p ->
                 if (p != null) {
-                    Image(
-                        p.second.asImageBitmap(), null, Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
+                    // The part of the photo picked in the manager (read with version, so a change shows at once).
+                    val framing = remember(p, version) { Photos.framing(p.first) }
+                    FramedPhoto(
+                        p.second, framing, Modifier.fillMaxSize(),
                         // At night a little dimmer; the red night filter dims it further.
                         alpha = if (state.night) 0.7f else 1f,
                     )

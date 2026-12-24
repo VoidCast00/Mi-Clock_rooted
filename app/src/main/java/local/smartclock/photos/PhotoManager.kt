@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -150,11 +152,12 @@ private fun Preview(uri: Uri, onShowOnClock: () -> Unit, onDeleted: () -> Unit, 
     // The first tap on "Vymazať" asks; the question goes away by itself after a few seconds.
     LaunchedEffect(confirm) { if (confirm) { delay(4_000); confirm = false } }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) { Photos.forget(uri); onDeleted() }
+        if (result.resultCode == android.app.Activity.RESULT_OK) { Photos.forget(context, uri); onDeleted() }
     }
     val bitmap by produceState<Bitmap?>(null, uri) {
         value = withContext(Dispatchers.IO) { Photos.load(context, uri) }
     }
+    var framing by remember(uri) { mutableStateOf(false) }
     Box(
         Modifier.fillMaxSize().background(Color.Black)
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
@@ -168,6 +171,7 @@ private fun Preview(uri: Uri, onShowOnClock: () -> Unit, onDeleted: () -> Unit, 
         ) {
             local.smartclock.ui.RoundIconButton("arrow_back", onClose, size = 52.dp)
             Spacer(Modifier.weight(1f))
+            Action("crop", "Výrez", Palette.cardHigh, Color.White) { framing = true }
             Action("delete", if (confirm) "Naozaj vymazať?" else "Vymazať",
                 if (confirm) Palette.danger else Palette.cardHigh, if (confirm) Color.Black else Color.White) {
                 if (!confirm) confirm = true
@@ -177,6 +181,64 @@ private fun Preview(uri: Uri, onShowOnClock: () -> Unit, onDeleted: () -> Unit, 
                 }
             }
             Action("wallpaper", "Zobraziť", Palette.accent, Color.Black, onShowOnClock)
+        }
+        val b = bitmap
+        if (framing && b != null) FramingEditor(uri, b, onDone = { framing = false })
+    }
+}
+
+/**
+ * The photo exactly as the Fotky face shows it (full screen); drag it to pick the part that
+ * shows, or switch to the whole photo. Saved per photo.
+ */
+@Composable
+private fun FramingEditor(uri: Uri, bitmap: Bitmap, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var f by remember(uri) { mutableStateOf(Photos.framing(uri)) }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black)
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+    ) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val scale = maxOf(w / bitmap.width, h / bitmap.height)
+        // How far the photo sticks out past the screen (0 = that direction can't move).
+        val overX = bitmap.width * scale - w
+        val overY = bitmap.height * scale - h
+        FramedPhoto(
+            bitmap, f,
+            Modifier.fillMaxSize().pointerInput(uri) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    if (!f.whole) f = f.copy(
+                        x = if (overX > 1f) (f.x - drag.x / overX).coerceIn(0f, 1f) else 0.5f,
+                        y = if (overY > 1f) (f.y - drag.y / overY).coerceIn(0f, 1f) else 0.5f,
+                    )
+                }
+            },
+        )
+        Text(
+            if (f.whole) "Celá fotka, po stranách rozmazaná" else "Posuňte fotku prstom",
+            fontSize = 17.sp, color = Color.White,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
+                .background(Color(0xAA000000), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Action("close", "Zrušiť", Palette.cardHigh, Color.White, onDone)
+            Spacer(Modifier.weight(1f))
+            Action(
+                if (f.whole) "check_box" else "check_box_outline_blank", "Celá fotka",
+                Palette.cardHigh, Color.White,
+            ) { f = f.copy(whole = !f.whole) }
+            Action("check", "Uložiť", Palette.accent, Color.Black) {
+                Photos.setFraming(context, uri, f)
+                onDone()
+            }
         }
     }
 }

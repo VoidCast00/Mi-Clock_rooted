@@ -39,6 +39,33 @@ object Photos {
     private val _pick = MutableStateFlow<Pick?>(null)
     val pick: StateFlow<Pick?> = _pick.asStateFlow()
 
+    /**
+     * Which part of a photo fills the screen: [x] and [y] from 0 (left/top) to 1 (right/bottom),
+     * or the [whole] photo (with a blurred copy of itself behind it). Set per photo in the manager.
+     */
+    data class Framing(val x: Float = 0.5f, val y: Float = 0.5f, val whole: Boolean = false)
+    private val framings = java.util.concurrent.ConcurrentHashMap<String, Framing>()
+
+    fun framing(uri: Uri): Framing = framings[key(uri)] ?: Framing()
+
+    fun setFraming(context: Context, uri: Uri, framing: Framing) {
+        framings[key(uri)] = framing
+        prefs(context).edit().putString("f_${key(uri)}", "${framing.x},${framing.y},${framing.whole}").apply()
+        _version.value++
+    }
+
+    private fun key(uri: Uri) = uri.lastPathSegment.orEmpty()
+
+    private fun loadFramings(context: Context) {
+        prefs(context).all.forEach { (k, v) ->
+            if (!k.startsWith("f_") || v !is String) return@forEach
+            val p = v.split(",")
+            val x = p.getOrNull(0)?.toFloatOrNull() ?: return@forEach
+            val y = p.getOrNull(1)?.toFloatOrNull() ?: return@forEach
+            framings[k.removePrefix("f_")] = Framing(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f), p.getOrNull(2) == "true")
+        }
+    }
+
     private val worker = Executors.newSingleThreadExecutor()
     private var started = false
     private var newestId: Long? = null
@@ -50,6 +77,7 @@ object Photos {
         started = true
         val app = context.applicationContext
         _interval.value = prefs(app).getInt("interval_min", 1).takeIf { it in INTERVAL_CHOICES } ?: 1
+        runCatching { loadFramings(app) }
         refresh(app)
         runCatching {
             app.contentResolver.registerContentObserver(
@@ -99,7 +127,7 @@ object Photos {
             Log.w(TAG, "Can't delete $uri", e)
             false
         }
-        if (done) forget(uri)
+        if (done) forget(context, uri)
         return true
     }
 
@@ -107,7 +135,9 @@ object Photos {
     fun deleteRequest(context: Context, uri: Uri) =
         MediaStore.createDeleteRequest(context.contentResolver, listOf(uri)).intentSender
 
-    fun forget(uri: Uri) {
+    fun forget(context: Context, uri: Uri) {
+        framings.remove(key(uri))
+        prefs(context).edit().remove("f_${key(uri)}").apply()
         cache.remove(uri)
         thumbs.remove(uri)
         if (_pick.value?.uri == uri) _pick.value = null
