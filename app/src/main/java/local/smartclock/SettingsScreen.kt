@@ -139,6 +139,7 @@ fun SettingsScreen(
     onChange: (AppSettings) -> Unit,
     onTestAlarm: () -> Unit,
     onOpenApps: () -> Unit,
+    onOpenPhotos: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -262,6 +263,8 @@ fun SettingsScreen(
                         TextButton(onClick = { searching = true }) { Text("Zmeniť", fontSize = 16.sp) }
                     }
                 }
+                item { SectionHeader("Fotky") }
+                item { PhotosRow(onOpenPhotos) }
                 item { SectionHeader("Hodiny a systém") }
                 item {
                     SettingRow("schedule", "Čas") {
@@ -315,6 +318,35 @@ private fun SectionHeader(title: String) {
         title, fontSize = 15.sp, color = ACCENT,
         modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 0.dp),
     )
+}
+
+/** Fotky: how many photos there are and how often they change; opens the photo manager. */
+@Composable
+private fun PhotosRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val version by local.smartclock.photos.Photos.version.collectAsState()
+    val interval by local.smartclock.photos.Photos.interval.collectAsState()
+    val count by androidx.compose.runtime.produceState(-1, version) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            local.smartclock.photos.Photos.list(context).size
+        }
+    }
+    val every = if (interval == 60) "každú hodinu" else if (interval == 1) "každú minútu" else "každých $interval min"
+    val subtitle = when {
+        count < 0 -> null
+        count == 0 -> "Zatiaľ žiadne; pošlite ich z telefónu cez Bluetooth"
+        else -> "${photoCount(count)} · ciferník Fotky ich mení $every"
+    }
+    SettingRow("photo_library", "Fotky", subtitle) {
+        TextButton(onClick = onOpen) { Text("Spravovať", fontSize = 16.sp) }
+    }
+}
+
+/** "1 fotka", "3 fotky", "7 fotiek". */
+internal fun photoCount(n: Int) = when {
+    n == 1 -> "1 fotka"
+    n in 2..4 -> "$n fotky"
+    else -> "$n fotiek"
 }
 
 @Composable

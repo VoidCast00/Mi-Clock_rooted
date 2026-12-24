@@ -16,6 +16,10 @@
          asks the user to confirm (REQUEST_INSTALL_PACKAGES). -->
     <!-- Photo face: the photos on the clock (runtime permission, granted by the install script). -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Photo manager: delete photos received by the Bluetooth app without Android's consent
+         dialog ("all files access", an app op set by the install script). Without it the manager
+         falls back to that dialog. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
 
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

@@ -64,5 +64,6 @@ adb shell pm grant local.smartclock android.permission.BLUETOOTH_CONNECT || true
 adb shell pm grant local.smartclock android.permission.BLUETOOTH_ADVERTISE || true
 # Photo face: read photos, and see "accept this Bluetooth file?" to show the clock's own prompt.
 adb shell pm grant local.smartclock android.permission.READ_MEDIA_IMAGES || true
+adb shell appops set local.smartclock MANAGE_EXTERNAL_STORAGE allow || true  # photo manager deletes silently
 adb shell cmd notification allow_listener local.smartclock/local.smartclock.photos.IncomingFiles || true
 echo "Installed. Reboot the clock to apply: adb reboot"

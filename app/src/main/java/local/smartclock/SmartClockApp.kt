@@ -161,7 +161,12 @@ fun SmartClockApp(
                     onChange = onSettingsChange,
                     onTestAlarm = onTestAlarm,
                     onOpenApps = { onNavigate(Screen.Apps) },
+                    onOpenPhotos = { onNavigate(Screen.Photos) },
                     onClose = { onNavigate(Screen.Clock) },
+                )
+                Screen.Photos -> local.smartclock.photos.PhotoManager(
+                    onShowOnClock = { onFaceChange(local.smartclock.faces.PhotoFace.id); onNavigate(Screen.Clock) },
+                    onClose = { onNavigate(Screen.Settings) },
                 )
                 Screen.Apps -> AppDrawer(onClose = { onNavigate(Screen.Clock) })
                 Screen.Morning -> local.smartclock.ui.MorningScreen(
