@@ -9,9 +9,14 @@ The interface is in Slovak.
 - Clock faces with animations, switchable from a picker (menu → **Ciferníky**).
 - **Budíky:** alarms (one-time or repeating on chosen days, each with an on/off switch) and
   timers, all set by touch.
-- **Budiť rádiom** (Nastavenia): alarms play the last radio station at the alarm volume (rising
-  slowly from a whisper when "Postupne zosilňovať" is on); if no
-  sound comes within 20 s (or the stream stops for 15 s), the normal alarm sound takes over.
+- **Each alarm wakes its own way** (alarm editor → "Ako zobudiť"): the sound (six calm tones made
+  for the clock, Android's alarm sound, or a radio station), "Postupne zosilňovať" (from a whisper
+  to full over a minute), the sunrise on screen before it (off/10/20/30 min) and the desk lamp.
+  Tapping a tone plays a few seconds of it. A radio alarm falls back to the alarm sound if no
+  sound comes within 20 s (or the stream stops for 15 s).
+- **Calm alarm tones** (Zvončeky, Kalimba, Harfa, Hudobná skrinka, Teplé akordy, Morské vlny):
+  synthesised from scratch by `tools/make_alarm_sounds.py` (numpy, scipy, ffmpeg), so no samples
+  or licences are involved.
 - **Ringing alarm:** the big button, a tap anywhere, or any button on the clock snoozes; switching
   it off needs "Vypnúť" held down for a moment, so a sleepy tap can't make anyone oversleep.
 - **Display off:** the middle button switches only the display off (the clock keeps running). It

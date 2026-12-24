@@ -90,6 +90,15 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   `adb shell appops set local.smartclock SYSTEM_ALERT_WINDOW allow` (alarms need it to come to the
   front over other apps).
 - **Install over USB.** adb over a network connection drops during big transfers.
+- **adb over Wi-Fi:** `adb connect <clock's address>:5555`. The module's `service.sh` opens TCP
+  5555 for private-network addresses only, and `system.prop` sets `ro.adb.secure=1` (this GSI ships
+  with 0, i.e. no key check at all). Keys live in `/data/misc/adb/adb_keys` (owner system:shell,
+  0640, `restorecon`); a new computer gets the "Povoliť ladenie USB?" prompt on screen. Checked
+  2026-12-24 with a throwaway key: refused as "unauthorized".
+- **LineageOS Trust** warns (red notifications) about permissive SELinux and the public test keys;
+  both are inherent to this rooted GSI, so the warnings are off (`lineagesettings` secure
+  `trust_warnings=0`, `trust_interface_hinted=1`). Don't make SELinux enforcing without testing
+  Wi-Fi, Magisk and the module.
 
 ## Desk lamp (HomeKit)
 - `lamp/HapClient.kt`: minimal HAP-over-IP client (Pair-Verify with an existing pairing, encrypted
@@ -131,6 +140,16 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   key: keep them private.
 - To release: raise `versionCode` and `versionName`, commit, push, then
   `./release.sh "one line shown on the clock"`.
+
+## Per-alarm options
+- `AlarmSetting` carries `sound` ("radio:<station>", a tone id from `AlarmSounds`, or "system"),
+  `fadeIn`, `sunrise` (minutes) and `lamp`. Alarms saved before 1.16 lack them and get the old
+  global prefs (`radio_alarm`, `last_station`, `fade_in`, `sunrise_min`, `lamp_with_alarm`, still
+  in the prefs file) via `AlarmSettings.legacyDefaults`.
+- The sunrise belongs to the alarm whose dawn starts first (`nextSunrise`); `Alarms.scheduleSunrise`
+  calls `AlarmSettings.init` because it can run in a receiver before the app loaded the alarms.
+- Tones are `res/raw/alarm_*.ogg`, played by `Ringer` with a looping `MediaPlayer` on
+  `USAGE_ALARM`; regenerate with `tools/make_alarm_sounds.py`.
 
 ## Radio alarm
 - `MainActivity.wakeWithRadio`: `Radio.playAsAlarm` plays on `USAGE_ALARM` (alarm volume, not media
