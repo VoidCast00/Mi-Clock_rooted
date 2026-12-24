@@ -17,8 +17,11 @@ The interface is in Slovak.
 - **Display off:** the middle button switches only the display off (the clock keeps running). It
   comes back on by itself when the sunrise before an alarm starts and when an alarm or timer
   rings; no lock screen. Pressing the middle button while an alarm rings snoozes it.
-- **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation), a new
-  one every minute.
+- **Fotky** face: photos sent from a phone over Bluetooth (Share → Bluetooth → Hodiny; a paired phone needs no confirmation). A
+  photo that arrives shows at once; then a new one every 1, 5, 15 or 60 minutes.
+- **Fotky manager** (Nastavenia → Fotky → Spravovať): all photos as a grid; per photo "Zobraziť na
+  hodinách" or "Vymazať" (tap twice). Deleting needs "all files access" (an app op the install
+  script sets); without it Android asks first.
 - **Kalendár** face: a page of a Slovak tear-off calendar (month, day, weekday, today's name day
   or holiday; Sundays and holidays in red) next to the time, plus who has a name day tomorrow. The
   page goes dark at night and tears off at midnight.
@@ -28,7 +31,9 @@ The interface is in Slovak.
   clouds, rain, snow, fog or a thunderstorm (Open-Meteo, free, no key).
 - **Ranný prehľad:** after switching an alarm off, a greeting and the day's weather.
 - **Meniny** and Slovak holidays (offline) on the morning screen and in the menu.
-- Night mode: in a dark room the whole screen is tinted dim red (light sensor).
+- Night mode: in a dark room the whole screen is tinted dim red (light sensor), optionally only
+  between two hours (Nastavenia → Noc → "Len v určitom čase", e.g. 21:00–5:00).
+- **Nastavenia** are grouped: Budík, Noc, Počasie, Fotky, Hodiny a systém. The default face is Počasie.
 - **Nočné svetlo:** in a dark room, tap the clock and the screen becomes a warm lamp (three
   brightness levels; tap again or it goes off after 15 minutes).
 - **Rádio** (Hudba → Rádio): a dial with one big station at a time (swipe or arrows) and a list;
